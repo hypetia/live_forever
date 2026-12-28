@@ -38,11 +38,14 @@ func _preferred_destination(destination: String) -> String:
  elif n.rescue['state']=='waiting' and not n.rescue['id'].is_empty() and game.expansion.day(game)>=int(PeopleCatalog.DATA[n.rescue['id']]['day']) and not rescue_attempted and game.inventory.can_take({'medicine':2,'water':2}):
   project_queue.append('rescue')
  elif game.expansion.unlocked(game,'waterworks'):
-  if n.water['mode']=='broken' and game.inventory.can_take({'materials':13,'tools':1}):project_queue.append('restore_water')
-  elif n.water['mode']=='running' and not n.water['connected'] and game.inventory.can_take({'materials':12,'tools':1}):project_queue.assign(['connect','route_clinic' if district_style=='preserve' else 'route_home'])
+  # Without a working clinic, retain eight materials for armour, weapon
+  # repairs and emergency shelter maintenance before funding the plant.
+  var reserve:=8 if district_style=='salvage' and game.expansion.outcome.is_empty() else 0
+  if n.water['mode']=='broken' and game.inventory.amount('materials')>=5+reserve and game.inventory.can_take(NeighborhoodSystem.ACTIONS['restore_water']['cost']):project_queue.append('restore_water')
+  elif n.water['mode']=='running' and not n.water['connected'] and game.inventory.amount('materials')>=4+reserve and game.inventory.can_take(NeighborhoodSystem.ACTIONS['connect']['cost']):project_queue.assign(['connect','route_clinic' if district_style=='preserve' else 'route_home'])
   elif n.water['leak'] in [1,2] and game.inventory.can_take({'materials':2}):project_queue.append('repair_leak')
   elif n.water['leak']==3 and n.water['target']=='home' and district_style=='preserve' and not n.memories.any(func(m):return m['kind']=='sterilize'):project_queue.append('route_clinic')
-  elif n.water['leak']==3 and n.water['target']=='clinic' and not n.memories.any(func(m):return m['kind']=='sterilize') and game.inventory.can_take({'water':2,'materials':5,'fuel':3}):project_queue.append('sterilize')
+  elif n.water['leak']==3 and n.water['target']=='clinic' and not n.memories.any(func(m):return m['kind']=='sterilize') and game.inventory.can_take(NeighborhoodSystem.ACTIONS['sterilize']['cost']):project_queue.append('sterilize')
   elif n.water['target']=='clinic' and district_style!='preserve' and n.memories.any(func(m):return m['kind']=='sterilize'):project_queue.append('route_home')
  if project_queue.is_empty():return destination
  project_trip=true;part_target=''
@@ -104,3 +107,18 @@ func tick(delta: float) -> void:
 
 func _defend(delta: float) -> void:
  super._defend(delta)
+
+func _select_night() -> void:
+ # Stop risking the last trip once the convoy has a route and a full
+ # departure ration. The station projects must first have been completed.
+ var n:NeighborhoodSystem=game.neighborhood
+ var ready:bool=n.water['connected'] and n.water['leak']==3 and n.rescue['state']=='safe'
+ if district_style=='preserve':ready=ready and n.memories.any(func(m):return m['kind']=='sterilize')
+ var living:int=game.survivors.filter(func(a):return a.health>0).size()
+ if ready and game.expansion.day(game)>=27 and game.expansion.parts.has('route') and game.inventory.can_take({'meals':living,'water':2*living,'fuel':4}):
+  project_queue.clear()
+  project_trip=false
+  game.interface._stay_home()
+  game.start_expedition()
+  return
+ super._select_night()

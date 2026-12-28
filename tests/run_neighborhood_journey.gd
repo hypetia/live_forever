@@ -16,7 +16,9 @@ func _run() -> void:
  var records:Array=prior_records;var prior:=0;var steps:=0;var issue:='';var stamp:=Time.get_ticks_msec()
  while not game.game_over and game.expansion.day(game)<=35 and steps<1100000:
   if game.expansion.outcome=='victory':
-   if style!='preserve' or (game.neighborhood.memories.any(func(m):return m['kind']=='sterilize') and game.cycle.phase=='dawn'):break
+   var water:Dictionary=game.neighborhood.water
+   var done:bool=water['connected'] and water['leak']==3
+   if done and (style!='preserve' or game.neighborhood.memories.any(func(m):return m['kind']=='sterilize')) and game.cycle.phase=='dawn':break
    game.expansion.endless=true
   pilot.tick(.05);steps+=1
   var day:int=game.expansion.day(game)

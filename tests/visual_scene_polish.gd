@@ -30,6 +30,8 @@ func _run() -> void:
  check(SaveSystem.validate(SaveSystem.capture(game)).is_empty(),'animated kitchen remains saveable')
  game.free()
  game=load('res://scenes/campaign.tscn').instantiate();game.persistence_enabled=false;root.add_child(game);game.set_process(false)
+ var kit:Dictionary=game.expansion.gear.filter(func(item):return item['kind']=='toolkit')[0]
+ game.expansion.assign_gear(game,kit['id'],2)
  game.end_day();game.cycle.roles.assign(['guard','bed','scavenge']);game.cycle.loadout={'tools':1};game.start_expedition()
  var f:ExpeditionState=game.expedition;actor=game.survivors[f.actor_id]
  # Explicit isolated scene fixture; all interactions use real held input.
@@ -41,12 +43,12 @@ func _run() -> void:
  sim(game,1.2)
  check(f.interior.doors[0]['open'],'the real door completes its existing timed opening')
  await capture(game,'door-open')
- var tools:int=f.bag['tools']
+ var tools:int=f.bag['tools'];var durability:int=actor.tool_item['durability']
  await held_key(KEY_X,true);sim(game,1.3);await held_key(KEY_X,false)
  await capture(game,'window-lifting')
- check(f.interior.action.get('quiet',false) and f.interior.doors[0]['window']==0 and f.bag['tools']==tools,'real quiet-window input animates lifting before payment')
+ check(f.interior.action.get('quiet',false) and f.interior.doors[0]['window']==0 and f.bag['tools']==tools and actor.tool_item['durability']==durability,'real quiet-window input animates lifting before payment')
  sim(game,2.3)
- check(f.interior.doors[0]['window']==1 and f.bag['tools']==tools-1,'actual lifted window commits and pays once')
+ check(f.interior.doors[0]['window']==1 and f.bag['tools']==tools and actor.tool_item['durability']==durability-FieldTools.WEAR['window'],'actual lifted window commits and pays once')
  f.player_x=300-35;f.player_y=620;f.floor_level=0
  await held_key(KEY_E,true);sim(game,.7)
  await capture(game,'container-search')

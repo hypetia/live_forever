@@ -12,11 +12,16 @@ func _run() -> void:
 	check(scene.center.goal_picker.item_count == 3 and scene.center.goal_button.disabled and scene.center.goal_text.text.contains("勘查"), "three routes state real missing survey requirements before construction")
 	check(scene.center.trade_buttons.values().all(func(b): return b.disabled), "new campaign cannot claim gated aid")
 	await dialog_click(scene.center, scene.center.goal_picker)
-	var popup: PopupMenu = scene.center.goal_picker.get_popup()
-	await click_at(Vector2(popup.position) + Vector2(popup.size.x * 0.5, popup.size.y * 0.5))
+	await process_frame
+	await dialog_click(scene.center, scene.center.goal_picker.choices[1])
+	await process_frame
+	await process_frame
 	check(scene.goals.tracked == "clinic", "actual project selector tracks the medical route")
 	await dialog_click(scene.center, scene.center.goal_picker)
-	await click_at(Vector2(popup.position) + Vector2(popup.size.x * 0.5, popup.size.y / 6.0))
+	await process_frame
+	await dialog_click(scene.center, scene.center.goal_picker.choices[0])
+	await process_frame
+	await process_frame
 	check(scene.goals.tracked == "radio", "actual project selector returns to the radio route")
 	await keypress(KEY_ESCAPE)
 	var policy := Policy.new()

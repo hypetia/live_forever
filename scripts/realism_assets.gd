@@ -1,6 +1,10 @@
 class_name RealismAssets
 extends RefCounted
 ## Original compact art atlases. Regions are authored from visible alpha bounds, never sliced at runtime.
+const ROOMS := preload("res://assets/art/rooms.png")
+const HARBOR := preload("res://assets/art/harbor.png")
+const HOTEL := preload("res://assets/art/hotel.png")
+const QUAY := preload("res://assets/art/quay.png")
 const PEOPLE := preload("res://assets/art/survivors.png")
 const BACKDROPS := preload("res://assets/art/backdrops.png")
 const PLACES := preload("res://assets/art/locations.png")

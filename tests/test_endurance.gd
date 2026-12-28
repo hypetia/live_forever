@@ -37,7 +37,9 @@ func _run() -> void:
 		restored.free()
 		game.free()
 	var game := make_scene()
-	var baseline := Policy.new().run(game, 3, true)
+	var opening := Policy.new()
+	opening.roster_limit = 4
+	var baseline := opening.run(game, 3, true)
 	expect(baseline["alive"] == 4, "hardship setup first earns actual recruitment and three days of supplies")
 	for actor: Survivor in game.survivors: game.scheduler.cancel(actor)
 	game.scheduler.mark_dead(game.survivors[1], "独立压力测试：伤亡夹具")

@@ -1,5 +1,6 @@
 class_name CampManagement
 extends CanvasLayer
+const HandbookPicker = preload("res://scripts/handbook_picker.gd")
 ## One on-demand camp screen. No production or choice advances while the player reads.
 var game:Node2D
 var opened:=false
@@ -12,7 +13,7 @@ var actions:Dictionary={}
 var window:Panel
 var page_title:Label
 var page_buttons:Dictionary={}
-var worker:OptionButton
+var worker:HandbookPicker
 func _ready() -> void:
  layer=16;root=Control.new();root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);add_child(root)
  var shade:=ColorRect.new();shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT);shade.color=Color(0,0,0,.72);root.add_child(shade)
@@ -26,7 +27,7 @@ func _ready() -> void:
   var pair:Array=[['situation','概况'],['food','物资'],['production','日常工作'],['health','健康'],['relations','关系']][index]
   var b:=ui.button(window,pair[1],Vector2(20,102+index*55),Vector2(184,44),func():page=pair[0];refresh());page_buttons[pair[0]]=b
  ui.label(window,'执行角色',Vector2(25,544),Vector2(185,28),17,GameUi.SECONDARY)
- worker=OptionButton.new();worker.position=Vector2(24,584);worker.size=Vector2(182,40);window.add_child(worker)
+ worker=HandbookPicker.new();worker.position=Vector2(24,584);worker.size=Vector2(182,40);window.add_child(worker)
  worker.item_selected.connect(func(row: int):game.select_survivor(worker.get_item_id(row));refresh())
  var portrait:=Control.new();portrait.position=Vector2(66,648);portrait.size=Vector2(90,90);portrait.mouse_filter=Control.MOUSE_FILTER_IGNORE;window.add_child(portrait)
  portrait.draw.connect(func():ActorVisual.portrait(portrait,game.survivors[game.selected_id].person.persona,Rect2(0,0,90,90)))

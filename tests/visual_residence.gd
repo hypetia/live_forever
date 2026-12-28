@@ -37,8 +37,15 @@ func _run() -> void:
 	check(game.center.visible and game.center.person_text.text.contains("近战伤害+40%"),"person page exposes the actual specialist effect")
 	await picture("res://docs/v13-character.png")
 	game.center.close()
-	var report: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://docs/v13-home-journey.json"))
-	check(SaveSystem.apply_state(game,SaveSystem.migrate_v17(SaveSystem.migrate_v16(SaveSystem.migrate_v15(SaveSystem.migrate_v14(SaveSystem.migrate_v13(SaveSystem.migrate_v12(SaveSystem.migrate_v11(SaveSystem.migrate_v10(SaveSystem.migrate_v9(report["snapshot"])))))))))).is_empty(),"natural journey snapshot restores the actually acquired new home")
+	var report: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://docs/v13-home-journey.json"))
+	if not report is Dictionary or not report.has("snapshot"):
+		check(false,"missing real relocation replay")
+		game.free()
+		quit(1)
+		return
+	var upgraded: Variant = SaveSystem.upgrade_snapshot(report["snapshot"],9)
+	var issue := SaveSystem.validate(upgraded)
+	check(issue.is_empty() and SaveSystem.apply_state(game,upgraded).is_empty(),"natural journey snapshot restores the actually acquired new home "+issue)
 	game._process(0)
 	check(game.residence.current == "row" and game.residence.security["gate"] == 1,"relocated home and rebuilt security are rendered from saved state")
 	await picture("res://docs/v13-relocated.png")

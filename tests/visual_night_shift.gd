@@ -1,0 +1,71 @@
+extends "res://tests/visual_campaign.gd"
+
+func _run() -> void:
+	var output := OS.get_cmdline_user_args()[0]
+	DirAccess.make_dir_recursive_absolute(output)
+	var g: Node2D = load("res://scenes/campaign.tscn").instantiate()
+	g.persistence_enabled = false
+	root.add_child(g)
+	g.set_process(false)
+	await process_frame
+	g._process(0)
+	await picture(output+"/day.png")
+	await keypress(KEY_ENTER)
+	check(g.survivors[0].orders == ["cook"], "Enter schedules a meal from the opening shortage")
+	sim(g,16)
+	check(g.inventory.amount("meals")==4, "cook walks to the stove and produces two meals")
+	await keypress(KEY_2)
+	await keypress(KEY_E)
+	check(g.survivors[1].orders==["eat"],"E uses the nearby table")
+	sim(g,8)
+	await click_at(g.compact.end_button.get_global_rect().get_center())
+	check(g.end_day_dialog.visible,"end-day confirmation")
+	await dialog_click(g.end_day_dialog,g.end_day_dialog.get_ok_button())
+	await picture(output+"/plan.png")
+	await keypress(KEY_ENTER)
+	check(g.expedition.active, "Enter departs")
+	await held_key(KEY_D,true)
+	sim(g,1.0)
+	await held_key(KEY_D,false)
+	var f: ExpeditionState = g.expedition
+	await picture(output+"/street.png")
+	var before := f.player_x
+	await keypress(KEY_Q)
+	sim(g,.12)
+	check(f.stepping() and f.player_x < before, "Q steps away in real space")
+	await picture(output+"/step.png")
+	sim(g,.13)
+	await held_key(KEY_D,true)
+	sim(g,.52)
+	await held_key(KEY_D,false)
+	await held_key(KEY_SHIFT,true)
+	await held_key(KEY_E,true)
+	sim(g,.45)
+	await picture(output+"/search.png")
+	check(f.search_progress>0 and f.noise_burst==100,"Shift+E searches with loud noise")
+	sim(g,2.0)
+	await held_key(KEY_E,false)
+	await held_key(KEY_SHIFT,false)
+	check(g._loot_open,"container opens")
+	await picture(output+"/loot.png")
+	await keypress(KEY_F)
+	await process_frame
+	await click_at(g.interface.donation.get_global_rect().get_center())
+	check(f.bag["water"]==0 and g.director.relay.pending=="give","give water directly from the bag")
+	if g._loot_open: await keypress(KEY_ESCAPE)
+	await keypress(KEY_T)
+	sim(g,2.5)
+	check(g.departure_dialog.visible,"T returns all the way to the exit")
+	if g.departure_dialog.visible:
+		await process_frame
+		await process_frame
+		await keypress(KEY_ENTER)
+		check(g.cycle.phase=="dawn","first night settles")
+		check(g.director.relay.calls==1,"return delivers the code")
+		await picture(output+"/dawn.png")
+		await keypress(KEY_ENTER)
+		check(g.cycle.phase=="day","a new morning starts")
+	g.free()
+	await process_frame
+	print("NIGHT SHIFT VISUAL RESULT: %d checks, %d failures"%[checks,failures])
+	quit(1 if failures else 0)

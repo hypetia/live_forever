@@ -1,0 +1,599 @@
+{
+  "version": "1.23.0",
+  "based_on": "10793f7",
+  "runtime": "Godot 4.6.3.stable.official.7d41c59c4",
+  "render": "Mesa llvmpipe / Xvnc / GL Compatibility",
+  "audio": "Dummy",
+  "runtime_chinese_glyphs": 1175,
+  "release": {
+    "groups": {
+      "test_animation_polish": 40,
+      "test_backpack_stacks": 73,
+      "test_camp_life": 146,
+      "test_campaign": 85,
+      "test_combat_feedback": 18,
+      "test_combat_pressure": 44,
+      "test_cooking": 57,
+      "test_cooperation_motion": 86,
+      "test_decoys": 32,
+      "test_departure_equipment": 36,
+      "test_director": 52,
+      "test_district_system": 172,
+      "test_door_stability": 13,
+      "test_enemy_ai": 59,
+      "test_equipment_loadout": 35,
+      "test_expansion": 103,
+      "test_expedition": 76,
+      "test_expedition_saves": 88,
+      "test_facilities": 62,
+      "test_goals": 63,
+      "test_interactions": 89,
+      "test_keyboard_movement": 27,
+      "test_kitchen_planning": 44,
+      "test_long_term": 97,
+      "test_map_environments": 298,
+      "test_neighborhood": 89,
+      "test_night_shift": 78,
+      "test_people": 124,
+      "test_realism": 223,
+      "test_residence": 90,
+      "test_roster_expansion": 249,
+      "test_saves": 74,
+      "test_scene_polish": 41,
+      "test_security": 25,
+      "test_selected_cast": 39,
+      "test_self_care": 87,
+      "test_shelter": 41,
+      "test_siege": 25,
+      "test_story": 86,
+      "test_survival": 54,
+      "test_tactical_campaign": 59,
+      "test_tool_production": 104,
+      "test_vitals": 30
+    },
+    "total": 3413
+  },
+  "gui": {
+    "groups": {
+      "visual_animation_polish": 12,
+      "visual_backpack_stacks": 25,
+      "visual_camp_life": 28,
+      "visual_camp_workflow": 31,
+      "visual_campaign": 47,
+      "visual_character_references": 25,
+      "visual_combat_feedback": 11,
+      "visual_combat_pressure": 19,
+      "visual_cooperation_motion": 17,
+      "visual_departure_equipment": 21,
+      "visual_director": 25,
+      "visual_district_system": 33,
+      "visual_equipment_loadout": 32,
+      "visual_expansion": 15,
+      "visual_expedition": 36,
+      "visual_facilities": 21,
+      "visual_goals": 24,
+      "visual_interactions": 26,
+      "visual_keyboard_movement": 10,
+      "visual_kitchen_planning": 12,
+      "visual_long_term": 24,
+      "visual_map_environments": 77,
+      "visual_neighborhood": 20,
+      "visual_night_shift": 20,
+      "visual_people": 22,
+      "visual_presentation": 45,
+      "visual_quiet": 20,
+      "visual_realism": 21,
+      "visual_residence": 26,
+      "visual_scene_polish": 19,
+      "visual_security_ai": 24,
+      "visual_self_care": 22,
+      "visual_smoke": 36,
+      "visual_story": 17,
+      "visual_tactical": 32,
+      "visual_tool_production": 33,
+      "visual_ui_polish": 39
+    },
+    "total": 967
+  },
+  "legacy": {
+    "groups": {
+      "test_balance": 23,
+      "test_endurance": 22
+    },
+    "total": 45
+  },
+  "persistence-final": {
+    "groups": {
+      "persistence_backpack_stacks_process-read": "pass",
+      "persistence_backpack_stacks_process-verify": "pass",
+      "persistence_backpack_stacks_process-write": "pass",
+      "persistence_campaign_process-read": "pass",
+      "persistence_campaign_process-verify": "pass",
+      "persistence_campaign_process-write": "pass",
+      "persistence_cooperation_motion_process-aid_finish": "pass",
+      "persistence_cooperation_motion_process-aid_write": "pass",
+      "persistence_cooperation_motion_process-room_finish": "pass",
+      "persistence_cooperation_motion_process-room_write": "pass",
+      "persistence_director_process-read": "pass",
+      "persistence_director_process-verify": "pass",
+      "persistence_director_process-write": "pass",
+      "persistence_district_process-resume": "pass",
+      "persistence_district_process-return": "pass",
+      "persistence_district_process-shift": "pass",
+      "persistence_district_process-verify": "pass",
+      "persistence_district_process-write": "pass",
+      "persistence_enemy_ai_process-read": "pass",
+      "persistence_enemy_ai_process-verify": "pass",
+      "persistence_enemy_ai_process-write": "pass",
+      "persistence_expansion_process-read": "pass",
+      "persistence_expansion_process-verify": "pass",
+      "persistence_expansion_process-write": "pass",
+      "persistence_expedition_process-read": "pass",
+      "persistence_expedition_process-verify": "pass",
+      "persistence_expedition_process-write": "pass",
+      "persistence_facilities_process-read": "pass",
+      "persistence_facilities_process-verify": "pass",
+      "persistence_facilities_process-write": "pass",
+      "persistence_goals_process-read": "pass",
+      "persistence_goals_process-verify": "pass",
+      "persistence_goals_process-write": "pass",
+      "persistence_interactions_process-read": "pass",
+      "persistence_interactions_process-return": "pass",
+      "persistence_interactions_process-verify": "pass",
+      "persistence_interactions_process-write": "pass",
+      "persistence_long_term_process-read": "pass",
+      "persistence_long_term_process-verify": "pass",
+      "persistence_long_term_process-write": "pass",
+      "persistence_map_environments_process-climb": "pass",
+      "persistence_map_environments_process-read": "pass",
+      "persistence_map_environments_process-verify": "pass",
+      "persistence_map_environments_process-write": "pass",
+      "persistence_neighborhood_process-carry_return": "pass",
+      "persistence_neighborhood_process-carry_verify": "pass",
+      "persistence_neighborhood_process-carry_write": "pass",
+      "persistence_neighborhood_process-work_finish": "pass",
+      "persistence_neighborhood_process-work_verify": "pass",
+      "persistence_neighborhood_process-work_write": "pass",
+      "persistence_people_process-read": "pass",
+      "persistence_people_process-verify": "pass",
+      "persistence_people_process-write": "pass",
+      "persistence_process-read": "pass",
+      "persistence_process-write": "pass",
+      "persistence_residence_process-move": "pass",
+      "persistence_residence_process-pack": "pass",
+      "persistence_residence_process-verify": "pass",
+      "persistence_residence_process-write": "pass",
+      "persistence_self_care_process-read": "pass",
+      "persistence_self_care_process-verify": "pass",
+      "persistence_self_care_process-write": "pass",
+      "persistence_story_process-read": "pass",
+      "persistence_story_process-verify": "pass",
+      "persistence_story_process-write": "pass",
+      "persistence_tactical_process-finish": "pass",
+      "persistence_tactical_process-raid": "pass",
+      "persistence_tactical_process-read": "pass",
+      "persistence_tactical_process-vault": "pass",
+      "persistence_tactical_process-verify": "pass",
+      "persistence_tactical_process-write": "pass",
+      "persistence_tool_production_process-finish": "pass",
+      "persistence_tool_production_process-verify": "pass",
+      "persistence_tool_production_process-write": "pass"
+    },
+    "total": 74
+  },
+  "rollback": {
+    "checks": 15,
+    "source_sha256": "0515e9e88bf7ccaa3125dd8c2ad28c9003932f9c4adf2d863f5d182252c7718a",
+    "byte_identical": true
+  },
+  "journeys": {
+    "district": {
+      "passed": true
+    },
+    "self_care": {
+      "passed": true
+    },
+    "preserve": {
+      "choice": true,
+      "issue": "",
+      "made_care": true,
+      "no_resource_hp_position_enemy_or_campaign_injections": true,
+      "passed": true,
+      "rescued": true,
+      "stable_water": true,
+      "last_recorded_day": 29
+    },
+    "salvage": {
+      "choice": true,
+      "issue": "",
+      "made_care": true,
+      "no_resource_hp_position_enemy_or_campaign_injections": true,
+      "passed": true,
+      "rescued": true,
+      "stable_water": true,
+      "last_recorded_day": 34
+    },
+    "residence": {
+      "day": 6,
+      "trips": 4,
+      "last_recorded_day": 6
+    }
+  },
+  "campaigns": [
+    {
+      "scenario": "classic",
+      "strategy": "quiet",
+      "days": 35,
+      "victory": true,
+      "last_recorded_day": 29,
+      "trips": 28,
+      "sieges": 19,
+      "final_health": [
+        100.0,
+        100.0,
+        85.66
+      ]
+    },
+    {
+      "scenario": "classic",
+      "strategy": "fortify",
+      "days": 35,
+      "victory": true,
+      "last_recorded_day": 29,
+      "trips": 27,
+      "sieges": 20,
+      "final_health": [
+        96.0,
+        100.0,
+        81.65
+      ]
+    },
+    {
+      "scenario": "classic",
+      "strategy": "cooperative",
+      "days": 35,
+      "victory": true,
+      "last_recorded_day": 29,
+      "trips": 27,
+      "sieges": 20,
+      "final_health": [
+        100.0,
+        78.0,
+        81.64
+      ]
+    },
+    {
+      "scenario": "classic",
+      "strategy": "fortify",
+      "days": 60,
+      "victory": true,
+      "last_recorded_day": 61,
+      "trips": 60,
+      "sieges": 44,
+      "final_health": [
+        100.0,
+        100.0,
+        100.0
+      ]
+    },
+    {
+      "scenario": "convoy",
+      "strategy": "quiet",
+      "days": 35,
+      "victory": true,
+      "last_recorded_day": 29,
+      "trips": 28,
+      "sieges": 19,
+      "final_health": [
+        100.0,
+        85.68,
+        100.0
+      ]
+    },
+    {
+      "scenario": "convoy",
+      "strategy": "fortify",
+      "days": 35,
+      "victory": true,
+      "last_recorded_day": 29,
+      "trips": 27,
+      "sieges": 20,
+      "final_health": [
+        100.0,
+        81.62,
+        89.0
+      ]
+    },
+    {
+      "scenario": "convoy",
+      "strategy": "cooperative",
+      "days": 35,
+      "victory": true,
+      "last_recorded_day": 29,
+      "trips": 27,
+      "sieges": 20,
+      "final_health": [
+        100.0,
+        88.63,
+        100.0
+      ]
+    },
+    {
+      "scenario": "convoy",
+      "strategy": "fortify",
+      "days": 60,
+      "victory": true,
+      "last_recorded_day": 61,
+      "trips": 60,
+      "sieges": 45,
+      "final_health": [
+        100.0,
+        100.0,
+        100.0
+      ]
+    },
+    {
+      "scenario": "infirmary",
+      "strategy": "quiet",
+      "days": 35,
+      "victory": true,
+      "last_recorded_day": 29,
+      "trips": 27,
+      "sieges": 20,
+      "final_health": [
+        100.0,
+        98.11,
+        95.82
+      ]
+    },
+    {
+      "scenario": "infirmary",
+      "strategy": "fortify",
+      "days": 35,
+      "victory": true,
+      "last_recorded_day": 29,
+      "trips": 27,
+      "sieges": 20,
+      "final_health": [
+        100.0,
+        78.0,
+        85.78
+      ]
+    },
+    {
+      "scenario": "infirmary",
+      "strategy": "cooperative",
+      "days": 35,
+      "victory": true,
+      "last_recorded_day": 29,
+      "trips": 27,
+      "sieges": 20,
+      "final_health": [
+        100.0,
+        78.0,
+        98.49
+      ]
+    },
+    {
+      "scenario": "infirmary",
+      "strategy": "fortify",
+      "days": 60,
+      "victory": true,
+      "last_recorded_day": 61,
+      "trips": 60,
+      "sieges": 44,
+      "final_health": [
+        82.0,
+        100.0,
+        87.23
+      ]
+    }
+  ],
+  "native": [
+    "NATIVE DAY KEYBOARD PASS: real A/D moves in shelter; key release leaves no phantom route",
+    "NATIVE SECURITY PASS: real Z opens inspection, Enter is consumed, Escape restores play",
+    "NATIVE PASS: exported game, real OS input, search, inventory T return, physical retreat, explicit exit confirmation, one-time cargo and normal close",
+    "NATIVE RESTART PASS: same executable restores real supplies and world depletion without duplication"
+  ],
+  "distributions": {
+    "LiveForever-1.23.0-linux-x64.zip": "cf18ee5345bdebfdcf2d1efe413ba8c26f8594e89748beb7513a6e85725f04e5",
+    "LiveForever-1.23.0-windows-x64.zip": "438afde28db3affab684704226770e271e22d4f9e0848724b886ef6c89cc3bee"
+  },
+  "first_continuous_attempt": {
+    "exit_code": 143,
+    "result": "interrupted",
+    "last_sample_seconds": 341.678
+  },
+  "benchmark": {
+    "records": [
+      {
+        "median_ms": 60.157,
+        "p95_ms": 63.274,
+        "resolution": [
+          1024,
+          768
+        ]
+      },
+      {
+        "median_ms": 72.395,
+        "p95_ms": 76.554,
+        "resolution": [
+          1440,
+          900
+        ]
+      }
+    ],
+    "renderer": "llvmpipe software; isolated probe, not Windows GPU performance"
+  },
+  "continuous": {
+    "elapsed_seconds": 1800.05,
+    "worst_frame_seconds": 0.15,
+    "frames": 20780,
+    "executable_sha256": "bfc1a7c6c03e7a480219173fcb14bfcd36002fddcc8136dbabaa144183a48bf8",
+    "native_close_and_restart": "passed",
+    "resolutions": [
+      {
+        "actual": [
+          1024,
+          768
+        ],
+        "requested": [
+          1024,
+          768
+        ],
+        "status": "checked"
+      },
+      {
+        "actual": [
+          1280,
+          720
+        ],
+        "requested": [
+          1280,
+          720
+        ],
+        "status": "checked"
+      },
+      {
+        "actual": [
+          1440,
+          900
+        ],
+        "requested": [
+          1440,
+          900
+        ],
+        "status": "checked"
+      },
+      {
+        "actual": [
+          1920,
+          1080
+        ],
+        "requested": [
+          1920,
+          1080
+        ],
+        "status": "checked"
+      }
+    ],
+    "checks": 154,
+    "last_sample": {
+      "alive": 3,
+      "fps": 14.0,
+      "frames": 20758,
+      "simulation_seconds": 8292.29414766648,
+      "static_memory": 0.0,
+      "stock": {
+        "fuel": 17,
+        "materials": 3,
+        "meals": 3,
+        "medicine": 5,
+        "raw_food": 13,
+        "tools": 2,
+        "water": 15
+      },
+      "trips": 11,
+      "wall_seconds": 1798.315
+    },
+    "median_fps": 11.0,
+    "average_fps": 11.54,
+    "rss_mib": {
+      "first": 0,
+      "peak": 543,
+      "last": 543,
+      "samples": 186
+    },
+    "late_median_fps": 10.0
+  },
+  "source_sha256": {
+    "scripts/actor_visual.gd": "05f34b3b2aa84cb2f31a07496bb8d1a34f30a12e383071ffafafa340251e1469",
+    "scripts/backpack_grid.gd": "40e8d9291a1dea5fd1d56dfb4be5ea9d03ec8b7073780ebd27ef80ce3ad1746b",
+    "scripts/backpack_stacks.gd": "ecab9639318143cc5521eddea72d68d478e5eb9ddb21346dd98fd52c8fa885ae",
+    "scripts/camp_food.gd": "d40397631286657c9a95b25b89e4e029be11fec527c1af1123a56cfec0b7fcae",
+    "scripts/camp_food_catalog.gd": "c4139db5be5c1f918c06535d43b478cca3c0457985520414a909b90f0b369e61",
+    "scripts/camp_life.gd": "26be6b3f2462a07b12f1614d3266ffa6e2fbf456f2e07d37f13f2f68384e3fa8",
+    "scripts/camp_management.gd": "99c94026e6be31ca49895c53fcdcb043df5c2ee042294572e74a0a80a4080946",
+    "scripts/camp_relations.gd": "be931d73c1f68fc1cec2440c96bb4357077f1cc575ac5bef445ef912e1746381",
+    "scripts/camp_situation.gd": "7fb6b0596910ced89f5978be92b69f59928d0218b90e3fc801604fc9ad1a96b6",
+    "scripts/campaign.gd": "89d4157fefd4fc3df635ecfd76e3fb8cf132021bfcb658b3fdf29991d0d3c5e8",
+    "scripts/campaign_briefing.gd": "84eb328a042cd9d182b8a932205b7609ec147eca5120d580a3fe17a8914f48fd",
+    "scripts/campaign_chronicle.gd": "d24b8a19fd57c33274370e8e006112d61a43d895b2b2476c01b59a2b0cf2c496",
+    "scripts/campaign_cycle.gd": "f189c89933b496288c228a4152c3cbae23c5bbe854ec68430eb2c31fd479853b",
+    "scripts/campaign_director.gd": "480ac257e2d8e66492c5ae453aa6270db640b75b793108efe901b9d5ff78ff4d",
+    "scripts/campaign_interface.gd": "e54756d577addc3c3f4c2d8831134d3f04b87a1e5f64b9a8ff242bbeb1daee92",
+    "scripts/campaign_panels.gd": "276d28e92812407a04450708bef75094f61da0f52f5cb2ea3c821312f19281bf",
+    "scripts/character_abilities.gd": "e9dde20849655f02997a8506e469f2a7f8bc76ff23eba8e1d41f6a691e9c33b9",
+    "scripts/character_motion.gd": "43b8b184bf1aa9d8dda481c665499d39e25175580939532f49ef96e8732e2587",
+    "scripts/character_state.gd": "c5f7d0a5ddac2d04a7cde05fa70b39f8132b6766d4de85e7d11054e627ba0a4e",
+    "scripts/chronicle_catalog.gd": "73a04441fdbc8654a2b7209b0d7d30e561ab882e3235110f0fee2110b25408e9",
+    "scripts/chronicle_view.gd": "4b88a542942e00db5a13f3a77358a832fcc2c1a940e69aa3e2879da245ae336a",
+    "scripts/combat_effects.gd": "7f9c9dbe085289db19575e4d71c3c9cf6a12ceaa9260a017f28d3a0a1b625182",
+    "scripts/combat_geometry.gd": "1fe84b785cba387f519c4638685304afd633d2d6f31ca0c174f1e3b6137f9a48",
+    "scripts/combat_rules.gd": "782183cfc308d8c1a6451694177f5a14f00cefdbe9bae62d074cab22c1f9efe2",
+    "scripts/command_center.gd": "b2133e293ec3e37e174e3ee8e685bb2f25b8646d85d4c0a4ebe905ce8f95fb47",
+    "scripts/compact_hud.gd": "3a4633b45eee8aff9578da4b7d35ce0b67764a0176c795aa92996c1893e04399",
+    "scripts/defense_assessment.gd": "3825f75871b8d37e2beaa67bbeb50c10109508af56790f576457c85705ce391b",
+    "scripts/district_system.gd": "0415c96dc8885e90f2070b28802bff0c12c7f3d34526e3f25e82551aace25350",
+    "scripts/district_view.gd": "b5b31fb0a95db24feda391059b17c7e28bec6e41a89509ce41cf7cece30cd5ec",
+    "scripts/enemy_catalog.gd": "5c14b64338b1543762819789cd1f6036ad730b475622615806282c3c475f4450",
+    "scripts/enemy_mind.gd": "fe268466b237b986c53ce1d3c0a6fb95f178286fa9a5a9827d9b8302e6e948b5",
+    "scripts/equipment_art.gd": "dab7584bbe3fdc4e29e47bf5dfc2bfd9c2ecb87c2e7ebc79a1e9201039ea3d35",
+    "scripts/equipment_loadout.gd": "91de03442c8e5d8405e43fe6ac6cd98f9db4d72ca2e2f533b0af1eeff708f11a",
+    "scripts/expedition_state.gd": "39e27763e11c492599132a2680f548375b874f1361cb95d2881c71f3482b1aa5",
+    "scripts/expedition_view.gd": "44fa4c94cffde15a67f0a6deecf732ba65450392c8948b036e555d9412a286e3",
+    "scripts/facility_art.gd": "74b6b64726643ac64e00d6c07d3d3e1069f4a0bf44d8e9dcb594b93071fbef33",
+    "scripts/facility_system.gd": "a94f9a0d3f8174375548b3255f5009edf8654e68859a4d1f0079880bfea1b091",
+    "scripts/field_tools.gd": "08bac084b6e9d81450695a1509be0629ef4935679b9828a3bda8c16d28e8ce8a",
+    "scripts/game_audio.gd": "e72448bedba0e8d288a2123e3a0b7ad6b8c4a44e42cf33692514c9baa9760481",
+    "scripts/game_ui.gd": "8ee48a797f3787db35dfa689d408bf5cf6af47fb060ea65e2d4529beaf98d86e",
+    "scripts/gear_catalog.gd": "c28b5c82a2e4517fd9c6b1219249a900774d674c489b34fe565931c437abee24",
+    "scripts/goal_catalog.gd": "1e90d199c98a35ce0b470d987f10e80f7840a2d2ed7804d18676bbda3a7e9513",
+    "scripts/goal_system.gd": "f447a19b95aad620e8cbb901d648ad408469eca7d4b504c9d579e7855724e60b",
+    "scripts/handbook_picker.gd": "ce7706cb0dba7bc90ef067ea6f5c25ffeee230917c4f411bdf2265c10da808bd",
+    "scripts/hud_icons.gd": "a2e4fbd613b5b125b6a52fb33f9b62c0d9ae598b53788087fe54e2cea55bc404",
+    "scripts/interaction_feedback.gd": "6b552f5e79ac8fdb09baff4d6f39d133fe53184e6418fc9d78c517629acd4fcd",
+    "scripts/interior_state.gd": "a29a13ab70405b47d515e7d73a27bcf43d41bc6dac352777bd1931ba57e4abf4",
+    "scripts/inventory.gd": "5118d5f5d8dde1dc11f62fc38ae0aae784445da4da64b536346fc6e6ccc31872",
+    "scripts/kitchen_plan.gd": "71a12a7567b824089a0b9f83041ff5da885c40851290e700d4f17d0f4df42593",
+    "scripts/location_catalog.gd": "824fb763a4d82fa342c3f6d6e8c2733c59d7b9f0b7799a63782c67ddfd122ffe",
+    "scripts/location_environment.gd": "328637e8ce77e1d17830693cc2f4d239f0a4279ad15b1911cdc48a47316c1208",
+    "scripts/map_scenery.gd": "b73e5ad0094d823dc56d32504e7e1c24acd3de3145d05f60b5d416912fa0e081",
+    "scripts/motion_playback.gd": "32b4d87c73ff8b13a5b5d1d228a6db286191055f0c1829909cd5d40b09983619",
+    "scripts/neighborhood_system.gd": "c5c715b40c8c3edea47174d512e950bf446e45c7c32200cc251a8ff51f51c697",
+    "scripts/neighborhood_view.gd": "cd3cf9bf3b8adc62dc29261a8fcf121bb44f3bfd61a0c01a9f7ca5d750dc742d",
+    "scripts/people_catalog.gd": "414b1c1825d55d0cc34f834d1b628d89035675ea72199c7eb0e26d50bd285153",
+    "scripts/people_system.gd": "615fd3d31b50e7bd3356e5912cb3a36e581474ed491ddeac5e9e3b64595efc50",
+    "scripts/personality_art.gd": "ac4f7ea21476ef4c211bbc4de0fb7afa32d4b3c49ac55a47901b1c351598bf2e",
+    "scripts/play_controls.gd": "d12a24186173f5f7bed59e18d0ce0a027ad6a761c01993993c081ba8f7a7608a",
+    "scripts/realism_assets.gd": "3168efc27ea7e0934371b6ea94cb621bf6ecd0f2e3acf1240563974cf0a5629b",
+    "scripts/regional_threats.gd": "15fc6dbc05e5cfeeef6c31a7d08aca7ba86a705b6130799ee73503aaef5a4e9f",
+    "scripts/relay_network.gd": "21fcfdee9c1456088123548067a6a0e861523e7d34f0a27fef07d018f2b49a1f",
+    "scripts/residence_interface.gd": "311afba6ca5bd2c9255ba03155558e3ce032e77e970077d9037926c585cedbee",
+    "scripts/residence_system.gd": "eaa86b8525b74c119f659da2e093e42dd20efe652b9201391a5f844e8e41ef79",
+    "scripts/save_system.gd": "6c7e8cecc13330a79743094103f5af99adcc89ae15826be111c8287f9dcc1b71",
+    "scripts/scene_art.gd": "45c624e0e7335cbbfe9a7be4723a61db352edaae1da6697620245da51e238d24",
+    "scripts/security_view.gd": "48bde92cad4263e08ae02976f6f41a95410067b052438016d60b3ff655be42a8",
+    "scripts/self_care_system.gd": "097473b07a78ef6d712aa73a20c1168a98aa75b491d937012e51f986ac581159",
+    "scripts/shelter.gd": "e617c94dee936060fe31628148f7a8353124bbed0a739426428d991b289f6bf8",
+    "scripts/shelter_keyboard.gd": "338c7dc2880584f0c84f2c9fc598046636b2c3deab5d64261868c90aa66aaa42",
+    "scripts/shelter_navigation.gd": "6d462deb68090ae65cbc43375a7c64044d3117ce6f30bed7deacb47b00a38a8f",
+    "scripts/shelter_progress.gd": "b76ac3e5e1794e05c8cf0eeaac2d8530985d5c383ac21109d61ad61e40c5d933",
+    "scripts/siege_state.gd": "27b2e3f33056a2f6f5dfcaa35c4965d0087201ece5df6ced1ce7ba1e76f00f8a",
+    "scripts/siege_view.gd": "6c040b02611914c592ce4372b1f255a2e1a900ffe5e4ec72e6c77c87b4c5e960",
+    "scripts/story_catalog.gd": "b086d15800fb6ba60669f2a9af6390beed314fce93bd1d22cc9df604102a872e",
+    "scripts/story_system.gd": "51954dc17223952eff0d78ebfc8a1b1b8e796090af02a06e72cb4ea6fa140ccd",
+    "scripts/surface_footfalls.gd": "a14a1c28606f555655df8c288689f925a4b49f7334eb10d5b9391755f34eed04",
+    "scripts/survival_expansion.gd": "abc49f5ed0b6f90a9b9e5e58f09fe07cb0a83b1b8abd56bd7b5fc27d0a90e246",
+    "scripts/survival_rules.gd": "660526328b99625f980a6fe584c27c8862cbeeab04ff710e4efd5b2e0dbad557",
+    "scripts/survivor.gd": "58809650a0f6a9e525b3bc891b943028f1dca23721339a86d58a7ad4812b3829",
+    "scripts/survivor_card.gd": "ffebe2e2142e3107e932253c641122f08e3da8c00046d1f0e474e2bab8c35ac4",
+    "scripts/task_catalog.gd": "39377f32de670129b2cbfb4f73a37ac99c1fff3b82db7ee8a1cb53c9c4a9bb08",
+    "scripts/task_scheduler.gd": "31805669aab1a84c28c77b9ed49f01d1c8363d25a35fc7749be02cdb8c138b79",
+    "scripts/vitals.gd": "d1dcc40588223340812cc3582ec3428d3054b5a7022f8285b9bc4157fe646088",
+    "scripts/workshop_production.gd": "8bb030b11337f9c4d7672f12728fe6e10ca34337226bc73b091bcc2bb25706dd",
+    "scripts/workshop_production_view.gd": "1f4330fb2248457db59a0b938236dd4bb482834a32abb11c20c6bde0fecd5a8f",
+    "scripts/workshop_view.gd": "fec6b69da1b319b01407e9efbc68cf596726e26c1fffe9420d4b60e04352b751",
+    "scripts/workstation.gd": "2c0ee051038b39fb4935b6d021f8662225ab11fb844609578fe8ce200b770820"
+  }
+}

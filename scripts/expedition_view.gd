@@ -7,6 +7,7 @@ const INK := Color("d8ded7")
 const GOLD := Color("d6b584")
 const MUTED := Color("85928e")
 var quiet := false
+var lead := 0.0
 var game: Node2D
 var layer: CanvasLayer
 var hud: Control
@@ -248,8 +249,11 @@ func _process(delta: float) -> void:
 	var state:ExpeditionState=game.expedition
 	var trip_key:="%s:%d:%d"%[state.location_id,state.attempts,state.actor_id]
 	if trip_key!=motion_trip:
-		motion.reset();footfalls.clear();motion_trip=trip_key
-	var sample:=motion.sample(Vector2(state.player_x,state.player_y),0.0 if game.paused else delta*game.speed,state.facing)
+		motion.reset();footfalls.clear();motion_trip=trip_key;lead=0
+	if not game.paused and quiet:
+		var aim := state.facing*88.0 if state.moving and not state.stepping() else 0.0
+		lead = lerpf(lead,aim,1-exp(-delta*3))
+	var sample:=motion.sample(Vector2(state.player_x,state.player_y),0.0 if game.paused else delta*game.speed,state.facing,106.0 if state.sprinting else 62.0 if state.sneaking else 84.0)
 	if not game.paused:
 		var context:=CharacterMotion.field_context(state,game.survivors[state.actor_id],combat_effects.player_time)
 		if sample['step'] and (context['mode'] in ['walk','run','sneak'] or (context['mode']=='reload' and state.moving)):
@@ -302,7 +306,7 @@ func refresh() -> void:
 	search_bar.value = state.search_progress / state.search_duration * 100 if state.search_duration > 0 else 0
 	retreat_button.disabled = false if quiet else game.paused
 	search_button.disabled = game.paused
-	attack_button.disabled = game.paused or state.attack_cooldown > 0 or state.climb_target != -1
+	attack_button.disabled = game.paused or state.stepping() or state.attack_cooldown > .16 or state.climb_target != -1
 	attack_button.text = (actor.weapon().get("name", "徒手推搡") + " J") if actor.metabolism < 1 else ("工具挥击 J" if state.bag["tools"] > 0 else "徒手推搡 J")
 	if state.attack_cooldown > 0: attack_button.text = "冷却 %.1f" % state.attack_cooldown
 	attack_button.tooltip_text = (GearCatalog.describe(actor.weapon_item["kind"]) + "；L换弹" if not actor.weapon().is_empty() else "徒手只推开。工具包在独立工具栏装备。") if actor.metabolism < 1 else "有工具：消耗1件，命中造成40伤害。徒手：只推开、不扣生命。面向敌人，75范围内生效；前摇0.2秒，冷却1.1秒。"
@@ -320,7 +324,7 @@ func refresh() -> void:
 
 
 func _camera() -> float:
-	return clampf(game.expedition.player_x - 500, 0, float(game.expedition.area()["width"]) - 1060)
+	return clampf(game.expedition.player_x - 500 + lead, 0, float(game.expedition.area()["width"]) - 1060)
 
 
 func _rect_world(rect: Rect2, color: Color) -> void:
@@ -397,10 +401,10 @@ func _draw() -> void:
 	combat_effects.draw_particles(self,camera)
 	_draw_weather(state)
 	if SurvivalRules.is_night(game.simulation_time):
-		draw_rect(Rect2(0, 264, 1070, 420), Color(0, 0.02, 0.04, 0.10))
+		draw_rect(Rect2(0, 108, 1095, 605), Color(0, 0.02, 0.04, 0.08))
 
 	if hurt_time > 0:
-		draw_rect(Rect2(0, 264, 1070, 420), Color(0.75, 0.20, 0.12, hurt_time * 0.5))
+		draw_rect(Rect2(0, 108, 1095, 605), Color(0.75, 0.20, 0.12, hurt_time * 0.5))
 		_text(Vector2(clampf(state.player_x - camera - 35, 55, 960), state.player_y - 116), "受伤 −%d" % damage_amount, 19, Color("edaf93"))
 	_draw_impact(camera)
 	draw_set_transform(Vector2.ZERO)
@@ -464,8 +468,21 @@ func _draw_enemy(enemy: Dictionary, camera: float, state: ExpeditionState, index
 	if enemy["hp"] <= 0: return
 	var definition := EnemyCatalog.stats(enemy["kind"])
 	var direction: float = enemy["direction"]
-	var reach := maxf(55,(52.0 if state.in_cover() else 115.0 if state.sneaking else 290.0)*float(state.weather()["vision"]))
-	if int(enemy["climb_target"]) == -1: draw_colored_polygon(PackedVector2Array([point+Vector2(0,-50),point+Vector2(direction*reach,-85),point+Vector2(direction*reach,-5)]),Color(0.75,0.36,0.25,0.055))
+	var reach := state.sight_range(enemy)
+	var observing: bool = quiet and Input.is_physical_key_pressed(KEY_ALT) and not game._loot_open
+	if int(enemy["climb_target"]) == -1:
+		var end := float(enemy["x"])+direction*reach
+		if state.environment_active and not state.interior.clear_sight(state.location_id,enemy["x"],end,enemy["floor"]):
+			var wall := state.interior.barrier(state.location_id,enemy["x"],end,enemy["floor"])
+			if wall>=0:reach=absf(float(InteriorState.layout(state.location_id)[wall]["x"])-enemy["x"])
+		var visible_now: bool = observing and state.sees_player(enemy)
+		var tint := Color("ff7552") if visible_now else Color("e4b674")
+		draw_colored_polygon(PackedVector2Array([point+Vector2(0,-65),point+Vector2(direction*reach,-88),point+Vector2(direction*reach,-22)]),Color(tint,.14 if observing else .036))
+		if observing:
+			var status := "看到你" if visible_now else "听到你" if state.hears_player(enemy) else "未发现你" if enemy["memory"]<=0 else "追查中"
+			var at := point+Vector2(-44,-154)
+			draw_rect(Rect2(at,Vector2(88,24)),Color("0b1619ed"))
+			draw_string(FONT,at+Vector2(0,17),status,HORIZONTAL_ALIGNMENT_CENTER,88,14,tint)
 	var scale: float = definition["scale"]
 	var width := 62.0*scale
 	var bar := point+Vector2(-width/2,-105*scale)
@@ -475,7 +492,7 @@ func _draw_enemy(enemy: Dictionary, camera: float, state: ExpeditionState, index
 		for value in [30.0,60.0]: draw_line(bar+Vector2(width*value/90,0),bar+Vector2(width*value/90,7),Color("283631"),1,true)
 	if enemy["suspicion"] > 0: draw_rect(Rect2(bar+Vector2(0,13),Vector2(width*float(enemy["suspicion"])/100,3)),GOLD)
 	var mouse: Vector2 = (get_viewport().get_mouse_position()-game.world_offset())/game.world_scale()
-	if not quiet or Rect2(point+Vector2(-40,-145),Vector2(80,145)).has_point(mouse): _text(bar+Vector2(0,-8),"%s %d/%d" % [EnemyMind.label(state,index) if state.environment_active and state.interior.enabled else definition["name"],enemy["hp"],definition["health"]],14,GameUi.TEXT)
+	if not observing and (not quiet or Rect2(point+Vector2(-40,-145),Vector2(80,145)).has_point(mouse)): _text(bar+Vector2(0,-8),"%s %d/%d" % [EnemyMind.label(state,index) if state.environment_active and state.interior.enabled else definition["name"],enemy["hp"],definition["health"]],14,GameUi.TEXT)
 	if state.environment_active and state.interior.enabled:
 		var role: int = state.minds[index]["role"]
 		if role == 0: draw_line(point+Vector2(-9,-73)*scale,point+Vector2(10,-73)*scale,Color("32333d"),5,true)
@@ -506,6 +523,19 @@ func _draw_player(point: Vector2, actor: Survivor, state: ExpeditionState) -> vo
 	pose['tool']=context.get('tool',false)
 	CharacterMotion.draw(self,point,actor,pose,true,tint,Transform2D(0.0,game.world_scale(),0.0,game.world_offset()+combat_effects.shake()))
 	if quiet:
+		if Input.is_physical_key_pressed(KEY_ALT) and not game._loot_open and state.climb_target<0:
+			var reach := float(actor.weapon().get("reach",75))
+			var end := state.player_x+state.facing*reach
+			var wall := state.interior.barrier(state.location_id,state.player_x,end,state.floor_level)
+			if wall>=0 and (not actor.weapon().has("magazine") or not state.interior.clear_sight(state.location_id,state.player_x,end,state.floor_level)):
+				reach = absf(float(InteriorState.layout(state.location_id)[wall]["x"])-state.player_x)
+			var target := point+Vector2(state.facing*reach,-5)
+			draw_dashed_line(point-Vector2(0,5),target,Color("c1e6d9"),1.5,5,true)
+			draw_line(target,target-Vector2(0,14),Color("c1e6d9"),2,true)
+		if state.stepping():
+			for n in range(5):
+				var start := point+Vector2(state.facing*14,-14-n*13)
+				draw_line(start,start+Vector2(state.facing*(19+7*n),-4),Color(.86,.85,.71,.42),1.4,true)
 		var ring:=PackedVector2Array()
 		for i in range(33):ring.append(point+Vector2(cos(i*TAU/32)*20,sin(i*TAU/32)*5-2))
 		draw_polyline(ring,Color('b8a781'),1,true)
@@ -712,12 +742,12 @@ func _refresh_quiet(state: ExpeditionState, actor: Survivor) -> void:
 	search_bar.value = state.search_progress/state.search_duration*100 if state.search_duration > 0 else 0
 	retreat_button.disabled = false if quiet else game.paused
 	search_button.disabled = game.paused or (state.nearby_site() < 0 and not state.route_in_range() and game.neighborhood.nearby(game).is_empty()) or game.cycle.return_requested or game.cycle.phase == "returning"
-	attack_button.disabled = game.paused or state.attack_cooldown > 0 or state.climb_target != -1 or state.reload_remaining > 0
+	attack_button.disabled = game.paused or state.stepping() or state.attack_cooldown > .16 or state.climb_target != -1 or state.reload_remaining > 0
 	drink_button.disabled = game.paused or state.bag["water"] <= 0 or actor.person.thirst <= 0
 	medicine_button.disabled = game.paused or state.bag["medicine"] <= 0 or state.medicine_cooldown > 0
 	var actions := [search_button,attack_button,medicine_button,drink_button,bag_button,retreat_button]
 	var keys := ["E","J","R","B","I","T"]
-	var hints := ["按住搜索 E",actor.weapon().get("name","徒手推搡")+" J · "+("L换弹" if actor.weapon().has("magazine") else "攻击"),"背包用药 R","背包饮水 B","背包 I","回入口撤退 T"]
+	var hints := ["按住 E 搜索 · Ctrl 安静 · Shift 快速",actor.weapon().get("name","徒手推搡")+" J · "+("L换弹" if actor.weapon().has("magazine") else "攻击"),"背包用药 R","背包饮水 B","背包 I","回入口撤退 T"]
 	for action_index in range(actions.size()):
 		var button: Button = actions[action_index]
 		button.position = Vector2(1060+action_index*58,816)
@@ -796,6 +826,10 @@ func _draw_site(index: int, state: ExpeditionState, camera: float) -> void:
 		draw_arc(marker+Vector2(-2,-2),5,0,TAU,20,color,1.8,true)
 		draw_line(marker+Vector2(2,2),marker+Vector2(7,7),color,2.5,true)
 		if info["near"]: draw_arc(marker,14,0,TAU,28,color,1.5,true)
+	if state.relay_site == index and game.director.relay.last_night < game.cycle.night_day:
+		var tag := marker-Vector2(26,43)
+		draw_rect(Rect2(tag,Vector2(53,20)),Color("112628e8"))
+		_text(tag+Vector2(6,15),"互助箱",13,Color("9be5cf"))
 	if info["progress"] > 0:
 		var searching: bool = not game.paused and info["near"] and (search_held or Input.is_physical_key_pressed(KEY_E))
 		var color := InteractionFeedback.READY if searching else InteractionFeedback.DISTANT

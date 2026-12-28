@@ -1,5 +1,6 @@
 class_name CampaignInterface
 extends CanvasLayer
+const HandbookPicker = preload("res://scripts/handbook_picker.gd")
 ## Night assignment, deliberate loot transfer, construction and dawn report.
 var game: Node2D
 var root: Control
@@ -12,7 +13,7 @@ var outpost_buttons: Dictionary = {}
 var production_counts:Dictionary={}
 var production_modes:Dictionary={}
 var production_actions:Dictionary={}
-var role_options: Array[OptionButton] = []
+var role_options: Array[HandbookPicker] = []
 var role_stats: Array[Label] = []
 var plan_stock_labels: Dictionary = {}
 var plan_rows: Dictionary = {}
@@ -22,6 +23,7 @@ var role_equipment_buttons: Dictionary = {}
 var equipment_button: Button
 var supply_buttons: Dictionary = {}
 var supply_labels: Dictionary = {}
+var kit_button: Button
 var plan_error: Label
 var plan_capacity: Label
 var depart_button: Button
@@ -30,6 +32,9 @@ var loot_buttons: Dictionary = {}
 var loot_returns: Dictionary = {}
 var container_grid: BackpackGrid
 var cargo_grid: BackpackGrid
+var relay_note: Label
+var donation: Button
+var salvage: Button
 var loot_title: Label
 var loot_counts: Label
 var climate_label: Label
@@ -164,6 +169,7 @@ func refresh(force: bool = false) -> void:
 
 func _create_plan() -> void:
 	GameUi.paper(overlay,Rect2(0,0,1440,900))
+	_banner(true)
 	label(overlay,"夜间准备",Vector2(36,24),Vector2(500,45),30)
 	label(overlay,"第 %02d 夜   /   20:00—06:00"%game.cycle.night_day,Vector2(36,70),Vector2(700,28),17,GameUi.SECONDARY)
 	button(overlay,"保存 F6",Vector2(1260,30),Vector2(144,38),func():game.save_game())
@@ -205,11 +211,11 @@ func _create_plan() -> void:
 			var gear_button:=button(overlay,"",Vector2(778+slot_index*59,y+53),Vector2(54,44),func():game.equipment_view.open_for(index,slot_index))
 			gear_button.draw.connect(_draw_plan_gear.bind(gear_button,index,slot_index))
 			role_equipment_buttons[index].append(gear_button)
-		var option:=OptionButton.new();option.position=Vector2(792,y+9);option.size=Vector2(210,34)
+		var option:=HandbookPicker.new();option.position=Vector2(792,y+9);option.size=Vector2(210,34)
 		option.add_theme_font_override("font",game.FONT);option.add_theme_font_size_override("font_size",18)
 		for name in CampaignCycle.ROLE_NAMES:option.add_item(name)
 		var hints: Array=["单人搜刮；精神消耗35","守夜；精神消耗28","休息恢复最多65精神；需要床位","休息恢复最多35精神","已故","驻守前哨；需要燃料1"]
-		for item in range(hints.size()):option.get_popup().set_item_tooltip(item,hints[item])
+		for item in range(hints.size()):option.set_item_tooltip(item,hints[item])
 		option.item_selected.connect(func(item: int):_set_role(index,CampaignCycle.ROLES[item]))
 		overlay.add_child(option);role_options.append(option)
 		for child in overlay.get_children().slice(row_start):child.visible=actor.health>0
@@ -246,6 +252,8 @@ func _create_plan() -> void:
 	button(overlay,"安防 Z",Vector2(36,842),Vector2(120,38),func():game.security_view.toggle())
 	button(overlay,"前哨 Y",Vector2(168,842),Vector2(120,38),func():game.district_view.toggle())
 	button(overlay,"装备 O",Vector2(300,842),Vector2(120,38),func():game.equipment_view.open_for())
+	kit_button = button(overlay,"补齐装备",Vector2(435,842),Vector2(139,38),func():game.expansion.complete_kit(game);refresh())
+	kit_button.tooltip_text = "从无人使用的装备中补齐空位和损坏装备。保留有效装备，不会动用其他人的物品。"
 	button(overlay,"取消外出",Vector2(1016,838),Vector2(164,44),_stay_home)
 	depart_button=button(overlay,"出发",Vector2(1196,838),Vector2(208,44),func():game.start_expedition());GameUi.primary(depart_button)
 
@@ -262,13 +270,18 @@ func _set_role(index: int, role: String) -> void:
 func _refresh_plan() -> void:
 	if role_options.size() != game.survivors.size(): return
 	plan_forecast.text = game.night_forecast()
+	if game.cycle.scavenger()>=0:
+		var relay = game.director.relay
+		var index: int = relay.site(game.cycle.night_day)
+		var resource: String = relay.request(game.cycle.night_day)[0]
+		plan_forecast.text += "         互助箱   %s   /   需要%s1    ·    可接应 %d 次" % [game.expedition.site_definitions()[index]["name"],ShelterInventory.NAMES[resource],relay.calls]
 	for index in range(role_options.size()):
 		var actor: Survivor = game.survivors[index]
 		role_options[index].select(CampaignCycle.ROLES.find(game.cycle.roles[index]))
 		role_options[index].disabled = actor.health <= 0 or not game.residence.convoy.is_empty()
 		role_options[index].set_item_disabled(4, actor.health > 0)
 		role_options[index].set_item_disabled(5,not game.districts.regions[game.districts.target]["built"])
-		role_options[index].get_popup().set_item_tooltip(5,"先在现场建立前哨，Y选择轮值目标。每夜预留燃料1，轮值者不能同时守夜或睡眠。")
+		role_options[index].set_item_tooltip(5,"先在现场建立前哨，Y选择轮值目标。每夜预留燃料1，轮值者不能同时守夜或睡眠。")
 		role_stats[index].text = "生命 %d   精神 %d   饱腹 %d" % [Vitals.value(actor,"health"),Vitals.value(actor,"vigor"),Vitals.value(actor,"fullness")]
 		role_stats[index].add_theme_color_override("font_color",GameUi.DANGER if mini(Vitals.value(actor,"health"),mini(Vitals.value(actor,"vigor"),Vitals.value(actor,"fullness")))<=20 else GameUi.SECONDARY)
 		plan_rows[index].tooltip_text=Vitals.summary(actor)+"\n背包%d格"%CampaignCycle.BAGS[actor.person.persona]
@@ -301,6 +314,9 @@ func _refresh_plan() -> void:
 		map_buttons[id].disabled = not game.expansion.unlocked(game, id)
 	var error: String = game.cycle.plan_error(game)
 	plan_error.text="迁往 "+ResidenceSystem.HOMES[game.residence.convoy]["name"]+" · 全员行军" if not game.residence.convoy.is_empty() and error.is_empty() else error
+	kit_button.disabled = game.cycle.scavenger()<0
+	if error.is_empty() and game.cycle.scavenger()>=0: plan_error.text = game.expansion.readiness(game)
+	plan_error.add_theme_color_override("font_color",GameUi.DANGER if not error.is_empty() else GameUi.WARNING)
 	depart_button.disabled=not error.is_empty()
 	depart_button.text="迁居" if not game.residence.convoy.is_empty() else "出发" if game.cycle.scavenger()>=0 else "留守过夜"
 	depart_button.tooltip_text=error if not error.is_empty() else "确认人员、装备与携带物资，开始夜间行动。"
@@ -331,6 +347,7 @@ func _stay_home() -> void:
 
 func _create_dawn() -> void:
 	GameUi.paper(overlay,Rect2(0,0,1440,900))
+	_banner(false)
 	label(overlay,"行动报告",Vector2(36,24),Vector2(1000,45),30)
 	label(overlay,"第 %02d 天  /  06:00"%ExpeditionState.day_at(game.simulation_time),Vector2(36,75),Vector2(1000,28),17,GameUi.SECONDARY)
 	GameUi.line(overlay,Vector2(36,120),Vector2(1404,120))
@@ -366,6 +383,12 @@ func _create_dawn() -> void:
 func _create_loot() -> void:
 	overlay.add_theme_stylebox_override("panel", game._style(Color(0.02, 0.04, 0.04, 0.48), Color("52634c")))
 	panel(overlay,Vector2(100,130),Vector2(1240,650))
+	panel(overlay,Vector2(100,50),Vector2(1240,70)).name="Relay"
+	relay_note = label(overlay,"",Vector2(124,58),Vector2(614,56),17,GameUi.ACCENT)
+	donation = button(overlay,"",Vector2(750,65),Vector2(255,40),_relay_choice.bind("give"))
+	salvage = button(overlay,"",Vector2(1016,65),Vector2(306,40),_relay_choice.bind("strip"))
+	donation.tooltip_text="消耗背包物资。街区压力−8，生还后全队心境+4，下次可按 C 接应。"
+	salvage.tooltip_text="立即发出噪声，压力+16，已有接应−1。占背包空间，带回才入库。"
 	loot_title = label(overlay,"",Vector2(135,151),Vector2(730,36),25,game.GOLD)
 	loot_counts = label(overlay,"",Vector2(905,151),Vector2(390,36),21,game.GOLD)
 	label(overlay,"容器",Vector2(150,201),Vector2(450,30),19)
@@ -374,13 +397,13 @@ func _create_loot() -> void:
 	container_grid.position = Vector2.ZERO
 	container_grid.activated = _grid_take
 	container_grid.available = _can_grid_take
-	var container_scroll:=ScrollContainer.new();container_scroll.position=Vector2(150,240);container_scroll.size=Vector2(475,355);container_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;overlay.add_child(container_scroll);container_scroll.add_child(container_grid)
+	var container_scroll:=ScrollContainer.new();container_scroll.position=Vector2(150,238);container_scroll.size=Vector2(475,364);container_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;overlay.add_child(container_scroll);container_scroll.add_child(container_grid)
 	cargo_grid = BackpackGrid.new()
 	cargo_grid.position = Vector2.ZERO
 	cargo_grid.activated = _grid_put
 	cargo_grid.available = _can_grid_put
-	var cargo_scroll:=ScrollContainer.new();cargo_scroll.position=Vector2(815,240);cargo_scroll.size=Vector2(475,355);cargo_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;overlay.add_child(cargo_scroll);cargo_scroll.add_child(cargo_grid)
-	part_button = button(overlay, "", Vector2(150,607), Vector2(1108,38), func(): game.expansion.take_part(game); refresh())
+	var cargo_scroll:=ScrollContainer.new();cargo_scroll.position=Vector2(815,238);cargo_scroll.size=Vector2(475,364);cargo_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;overlay.add_child(cargo_scroll);cargo_scroll.add_child(cargo_grid)
+	part_button = button(overlay, "", Vector2(150,608), Vector2(1108,38), func(): game.expansion.take_part(game); refresh())
 	survey_button = button(overlay,"勘察新住处",Vector2(150,650),Vector2(1108,34),func(): game.residence.survey(game); refresh())
 	outpost_buttons.clear()
 	for index in range(3):
@@ -392,7 +415,32 @@ func _create_loot() -> void:
 	button(overlay, "关闭，继续行动 Esc", Vector2(815,731),Vector2(440,36), game.close_loot)
 
 
+func _relay_choice(action: String) -> void:
+	if game.director.relay.decide(game,action): refresh()
+
+
+func _refresh_relay() -> void:
+	var relay = game.director.relay
+	var active: bool = relay.at_box(game)
+	var done: bool = relay.last_night == game.cycle.night_day
+	overlay.get_node("Relay").visible=active
+	relay_note.visible=active
+	donation.visible=active and not done
+	salvage.visible=active and not done
+	if not active: return
+	if done:
+		relay_note.text = "物资已留下。带回暗号，下一夜可呼叫接应。" if relay.pending=="give" else "互助箱已拆下。街区压力上升，注意退路。"
+		return
+	var request: Array = relay.request(game.cycle.night_day)
+	relay_note.text = "互助箱    /    "+request[1]+"\n"+("空格恢复时间后可行动" if game.paused else "转移到背包后选择，也可以不回应。")
+	donation.text="留下%s1 · 生还后接应" % ShelterInventory.NAMES[request[0]] if relay.calls<3 else "接应已满"
+	donation.disabled=not relay.available(game,"give")
+	salvage.text="拆取材料2 · 噪声与压力上升"
+	salvage.disabled=not relay.available(game,"strip")
+
+
 func _refresh_loot() -> void:
+	_refresh_relay()
 	var field: ExpeditionState = game.expedition
 	if field.loot_site < 0: return
 	var survey: String = game.residence.survey_target(field)
@@ -583,3 +631,17 @@ func _report_text(full: bool) -> String:
 		line=line.replace("，需处理后饮用。","")
 		lines.append(line)
 	return "\n\n".join(lines)
+
+
+func _banner(night: bool) -> void:
+	var strip := Control.new()
+	strip.size = Vector2(1440,110)
+	strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	overlay.add_child(strip)
+	strip.draw.connect(func():
+		var texture := RealismAssets.QUAY if night else RealismAssets.BACKDROPS
+		var sample := Rect2(0,173,1774,135) if night else Rect2(0,72,1536,118)
+		strip.draw_texture_rect_region(texture,Rect2(0,0,1440,110),sample,Color(.92,.88,.78))
+		for i in range(65):
+			strip.draw_rect(Rect2(i*23,0,23,110),Color(.05,.09,.1,.93-.63*smoothstep(4,36,i)))
+	)

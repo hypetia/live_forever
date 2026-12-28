@@ -34,6 +34,7 @@ func _run() -> void:
 	game.set_process(false)
 	if args[0] == "write":
 		var policy := Policy.new()
+		policy.roster_limit = 4 # Exercise the fourth traveler without recruiting a fifth.
 		var report := policy.run(game, 3, true)
 		if game.survivors.size() != 4 or report["alive"] != 4 or not report["save_error"].is_empty():
 			fail("Three real days did not earn an actual new team member")

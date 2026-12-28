@@ -25,9 +25,25 @@ func shelter(g: Node2D) -> void:
  g.draw_colored_polygon(PackedVector2Array([Vector2(87,210),Vector2(143,185),Vector2(959,194),Vector2(1010,211)]),Color("1d2526"))
  g.draw_rect(Rect2(97,207,905,449),Color("111a1b"))
  var home: String = g.residence.current
- room(g,Rect2(112,219,874,211),Color("747060") if home == "row" else Color("586873") if home == "depot" else Color("65706a"),"depot_home" if home=="depot" else home)
- room(g,Rect2(112,447,874,193),Color("5b6150") if home == "row" else Color("3b4b59") if home == "depot" else Color("465650"),{"shelter":"works","row":"shelter","depot":"depot"}[home])
- g.draw_rect(Rect2(662,220,194,420),Color(0.03,0.05,0.05,0.45))
+ if home == "shelter":
+  var hour := CampaignCycle.minute(g.simulation_time)/60.0
+  var late := smoothstep(15,20,hour)
+  var light := Color("fff4de").lerp(Color("f3ad82"),late)
+  if g.siege.active: light=Color("677e94")
+  g.draw_texture_rect_region(RealismAssets.HOTEL,Rect2(111,222,876,208),Rect2(1,1,1772,442),light)
+  g.draw_texture_rect_region(RealismAssets.HOTEL,Rect2(111,446,876,194),Rect2(1,481,1772,391),Color("e3ebed") if not g.siege.active else Color("9babbf"))
+  # Light cones narrow towards the sill. Keep the playable plane readable.
+  for x in [182,244,343]:
+   var ray := PackedVector2Array([Vector2(x,262),Vector2(x+9,262),Vector2(x+208,429),Vector2(x+124,429)])
+   g.draw_colored_polygon(ray,Color(1,.76,.41,.065*(1.0-late)))
+  for i in range(60):
+   var x := 185+fposmod(i*83.0+g.weather_time*(2+i%3),310)
+   var y := 290+fposmod(i*47+g.weather_time*5,138)
+   g.draw_circle(Vector2(x,y),.3+(i%4)*.16,Color(1,.9,.65,.45+.27*sin(i+g.weather_time)))
+ else:
+  room(g,Rect2(112,219,874,211),Color("747060") if home == "row" else Color("586873"),"depot_home" if home=="depot" else home)
+  room(g,Rect2(112,447,874,193),Color("5b6150") if home == "row" else Color("3b4b59"),"shelter" if home=="row" else "depot")
+ g.draw_rect(Rect2(662,224,194,416),Color(.03,.05,.05,.18))
  for x in [119,975]:
   g.draw_line(Vector2(x,224),Vector2(x,637),Color("171f20"),7,true)
   g.draw_line(Vector2(x+2,224),Vector2(x+2,637),Color("596056"),1,true)
@@ -39,11 +55,14 @@ func shelter(g: Node2D) -> void:
  for x in [97,986]:
   g.draw_texture_rect(wood,Rect2(x,205,14,454),true,Color("777f74"))
   g.draw_line(Vector2(x+3,210),Vector2(x+3,653),Color("a3a18a"),1,true)
+ for shift in [-17,17]:
+  g.draw_line(ShelterNavigation.TOP_STAIR+Vector2(shift,0),ShelterNavigation.BOTTOM_STAIR+Vector2(shift,0),Color("161718"),6,true)
  for i in range(14):
   var point := ShelterNavigation.TOP_STAIR.lerp(ShelterNavigation.BOTTOM_STAIR,i/14.0)
   g.draw_line(point+Vector2(-18,4),point+Vector2(19,4),Color("111b1d"),8,true)
   g.draw_texture_rect(wood,Rect2(point+Vector2(-18,-2),Vector2(37,5)),true,Color("a29b7d"))
- g.draw_line(Vector2(674,409),Vector2(793,620),Color("757c6d"),2,true)
+ g.draw_line(Vector2(674,409),Vector2(793,620),Color("171b19"),5,true)
+ g.draw_line(Vector2(674,407),Vector2(793,618),Color("caa876"),1,true)
  for i in range(0,14,3):
   var point := ShelterNavigation.TOP_STAIR.lerp(ShelterNavigation.BOTTOM_STAIR,i/14.0)
   g.draw_line(point+Vector2(-17,-21),point+Vector2(-17,0),Color("757c6d"),2,true)
@@ -52,26 +71,19 @@ func shelter(g: Node2D) -> void:
  if not "cycle" in g or not g.cycle.builds.any(func(b):return int(b["slot"])==4):RealismAssets.prop(g,4,Rect2(882,516,75,122),Color(.76,.80,.72))
  if not "cycle" in g or not g.cycle.builds.any(func(b):return int(b["slot"])==0):
   for x in [315,352]:RealismAssets.prop(g,6,Rect2(x,608,35,32),Color(.8,.82,.77))
- # Local lamplight and animated dust give the still rooms a living surface.
- var glow := 0.95+sin(g.weather_time*2.4)*0.03+sin(g.weather_time*5.1)*0.02
- g.draw_line(Vector2(392,220),Vector2(392,275),Color("171c1b"),2,true)
- g.draw_colored_polygon(PackedVector2Array([Vector2(382,275),Vector2(402,275),Vector2(409,284),Vector2(375,284)]),Color("a39b7d"))
- g.draw_line(Vector2(378,285),Vector2(406,285),Color("ead1a1"),3,true)
- for radius in range(150,10,-8):g.draw_circle(Vector2(392,325),radius,Color(0.87,0.67,0.35,0.005*glow))
- g.draw_colored_polygon(PackedVector2Array([Vector2(381,285),Vector2(403,285),Vector2(494,428),Vector2(300,428)]),Color(0.82,0.69,0.42,0.045))
- for i in range(24):
-  var x := 310+fposmod(i*37+sin(g.weather_time*0.3+i)*10,175)
-  var y := 295+fposmod(i*17+g.weather_time*3,127)
-  g.draw_circle(Vector2(x,y),0.7,Color(0.85,0.81,0.64,0.13))
+ # The windows and workshop lights stay in the scenery plane.
+ for center in [Vector2(593,503),Vector2(206,322),Vector2(400,557)]:
+  var heat := .95+sin(g.weather_time*2.4)*.04
+  var tint := Color(1,.63,.23,.008*heat) if center.x!=400 else Color(.27,.69,.83,.006)
+  for radius in range(90,4,-7):g.draw_circle(center,radius,tint)
  g._draw_house_details()
  residence_details(g)
  for i in range(50):
   var x := fposmod(i*137.0-g.weather_time*37,1090)
   var y := 125+fposmod(i*79.0+g.weather_time*170,570)
   if x < 96 or x > 1004 or y < 196:g.draw_line(Vector2(x,y),Vector2(x-4,y+13),Color(0.7,0.8,0.82,0.18),1,true)
- for i in range(35):
-  var x := 89+fposmod(i*137.0,930)
-  g.draw_line(Vector2(x,663),Vector2(x+17,670+fposmod(i*7.0,17)),Color("172124"),5,true)
+ for x in range(107,997,32):
+  g.draw_texture_rect(wood,Rect2(x,657,19,12+(x%5)*3),true,Color("373638"))
  if g.move_marker_time > 0:g.draw_arc(g.move_marker-Vector2(0,2),12,0,TAU,24,Color(0.8,0.73,0.53,g.move_marker_time),1,true)
  g.draw_set_transform(Vector2.ZERO)
 

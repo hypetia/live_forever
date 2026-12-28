@@ -1,5 +1,6 @@
 class_name WorkshopView
 extends RefCounted
+const HandbookPicker = preload("res://scripts/handbook_picker.gd")
 ## On-demand facility pages: recipes, tier benefits, storage and campaign devices.
 
 static func render(ui: CampaignInterface) -> Panel:
@@ -189,7 +190,7 @@ static func _storage_card(ui: CampaignInterface, body: Control, item: Dictionary
 	ui.label(card,GearCatalog.ITEMS[kind]["name"]+" · #%02d" % int(item["id"]),Vector2(65,15),Vector2(435,30),20,game.GOLD)
 	ui.label(card,"耐久%d/%d · %s" % [item["durability"],GearCatalog.ITEMS[kind]["durability"],"仓库" if item["owner"] == "" else PeopleCatalog.DATA[item["owner"]]["name"]],Vector2(16,57),Vector2(488,30),17)
 	ui.label(card,GearCatalog.describe(kind),Vector2(16,92),Vector2(488,25),14)
-	var owner_choice := OptionButton.new()
+	var owner_choice := HandbookPicker.new()
 	owner_choice.position = Vector2(16,122); owner_choice.size = Vector2(226,32)
 	owner_choice.add_item("仓库（未装备）",0)
 	for actor_id in range(game.survivors.size()):

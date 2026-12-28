@@ -44,12 +44,23 @@ func render(entries: Array[Dictionary], capacity: int) -> void:
 			elif entry["kind"]=="tool_cache":cell.tooltip_text+="\n回收工具包 · 耐久%d · 活着带回后入库"%entry["durability"]
 			elif entry["kind"] == "gear": cell.tooltip_text += "\n随身装备 · 耐久%d · 不能放入物资容器" % entry["durability"]
 			elif entry["kind"] == "ammo": cell.tooltip_text += "\n包括弹匣中的子弹"
+			var caption := Label.new()
+			caption.position = Vector2(3,33)
+			caption.size = Vector2(98,23)
+			caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			caption.text = name.get_slice(" · ",0)
+			caption.clip_text = true
+			caption.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			caption.add_theme_font_size_override("font_size",15)
+			caption.add_theme_color_override("font_color",GameUi.SECONDARY)
+			cell.add_child(caption)
 			var count := Label.new()
 			count.position = Vector2(6,56); count.size = Vector2(90,25)
-			count.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			count.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			count.text = "%d/%d" % [entry["count"],entry["limit"]]
-			count.add_theme_font_size_override("font_size",19)
+			count.add_theme_font_size_override("font_size",16)
 			cell.add_child(count)
 			cell.pressed.connect(func():
 				if activated.is_valid(): activated.call(entry,int(entry["count"]) if Input.is_physical_key_pressed(KEY_SHIFT) else 1)
@@ -62,7 +73,7 @@ func render(entries: Array[Dictionary], capacity: int) -> void:
 
 func _icon(cell: Button, entry: Dictionary) -> void:
 	if entry.is_empty(): return
-	var point := Vector2(52,29)
+	var point := Vector2(52,18)
 	var color := GameUi.MUTED if cell.disabled else GameUi.ACCENT
 	match str(entry["kind"]):
 		"provision":CampFoodCatalog.draw_icon(cell,entry["key"],point,24)

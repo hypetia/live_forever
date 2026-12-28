@@ -46,6 +46,8 @@ static func handle(game: Node2D,event: InputEvent) -> bool:
 			close_all(game);return true
 		var window:Panel=game.interface.workshop_panel if active==game.interface else active.window
 		if event.button_index==MOUSE_BUTTON_LEFT and is_instance_valid(window) and not window.get_global_rect().has_point(event.position):
+			# Planning is modal. Outside clicks above the departure button must not dismiss its safety review.
+			if active==game.security_view and game.cycle.phase=="planning":return true
 			close_all(game);return true
 	if not event is InputEventKey or not event.pressed or event.echo:return false
 	var key:int=event.physical_keycode

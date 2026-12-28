@@ -1,4 +1,5 @@
 extends Node2D
+const HandbookPicker = preload("res://scripts/handbook_picker.gd")
 ## Scene composition and player commands. Task rules live in TaskScheduler;
 ## navigation lives in ShelterNavigation. The HUD only reads their state.
 
@@ -67,7 +68,7 @@ var story := StorySystem.new()
 var goals := GoalSystem.new()
 var center: CommandCenter
 var game_audio: GameAudio
-var prep_destination: OptionButton
+var prep_destination: HandbookPicker
 var upkeep_label: Label
 var expedition_view: ExpeditionView
 var expedition_controls_override: Variant = null
@@ -140,6 +141,7 @@ func _ready() -> void:
 	_initial_state = SaveSystem.capture(self)
 	if persistence_enabled:
 		if save_store.has_save():
+			save_store.preserve_existing = true
 			load_game()
 	_refresh_hud()
 
@@ -834,7 +836,7 @@ func _create_hud() -> void:
 	var options := VBoxContainer.new()
 	options.add_theme_constant_override("separation", 12)
 	margin.add_child(options)
-	prep_destination = OptionButton.new()
+	prep_destination = HandbookPicker.new()
 	for id in LocationCatalog.IDS:
 		prep_destination.add_item(LocationCatalog.area(id)["name"])
 	prep_destination.item_selected.connect(func(index: int): choose_destination(LocationCatalog.IDS[index]))

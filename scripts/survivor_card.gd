@@ -23,10 +23,12 @@ func _draw() -> void:
 	var selected: bool = game.selected_id == member_id
 	var font := Survivor.FONT
 	draw_style_box(selected_frame if selected else normal_frame, Rect2(Vector2.ZERO,size))
-	draw_rect(Rect2(8,8,42,size.y-16),Color("1b2426"))
-	ActorVisual.portrait(self,actor.person.persona,Rect2(9,10,40,size.y-20))
-	draw_string(font,Vector2(61,24),actor.display_name.get_slice("「",0) if size.x<200 else actor.display_name,HORIZONTAL_ALIGNMENT_LEFT,-1,15,Color("ded9c9"))
-	draw_string(font,Vector2(size.x-18,20),str(member_id+1),HORIZONTAL_ALIGNMENT_LEFT,-1,10,Color("7e887b"))
+	draw_rect(Rect2(8,8,42,size.y-16),Color("293337"))
+	ActorVisual.portrait(self,actor.person.persona,Rect2(8,10,45,size.y-18))
+	if selected: draw_rect(Rect2(0,0,3,size.y),Color("fac16f"))
+	if is_hovered(): draw_line(Vector2(1,1),Vector2(size.x-1,1),GameUi.ACCENT,2)
+	draw_string(font,Vector2(61,24),actor.display_name.get_slice("「",0) if size.x<200 else actor.display_name,HORIZONTAL_ALIGNMENT_LEFT,size.x-86,17,Color("f2e4ca"))
+	draw_string(font,Vector2(size.x-18,20),str(member_id+1),HORIZONTAL_ALIGNMENT_LEFT,-1,14,GameUi.ACCENT)
 	var col_width := (size.x - 70) / 2
 	for index in range(Vitals.KEYS.size()):
 		var key: String = Vitals.KEYS[index]
@@ -38,7 +40,7 @@ func _draw() -> void:
 		draw_rect(Rect2(pos+Vector2(10,-2),Vector2((col_width-24)*value/100.0,4)),color)
 	var status := actor.status_text().split(" · ")[0].left(11)
 	if actor.health <= 0: status = "已故"
-	draw_string(font,Vector2(61,79),status,HORIZONTAL_ALIGNMENT_LEFT,size.x-67,11,Color("a9b09d"))
+	draw_string(font,Vector2(61,79),status,HORIZONTAL_ALIGNMENT_LEFT,size.x-67,14,Color("c3cdc6"))
 	if actor.injury >= 30 or actor.infection >= 20 or actor.illness >= 30:
 		HudIcons.draw(self,"medicine",Vector2(41,17),10,Color("ce927b"))
 

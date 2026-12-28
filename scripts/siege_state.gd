@@ -96,7 +96,7 @@ func attack(game: Node2D,id: int) -> bool:
   var e:Dictionary=enemies[n]
   if e['hp']<=0 or e['escaped'] or absf(float(e['y'])-actor.position.y)>28:continue
   var d:=absf(float(e['x'])-actor.position.x)
-  if d<distance and _clear(game,actor.position,Vector2(e['x'],e['y']),ranged):distance=d;best=n
+  if d<distance and _clear(game,actor.position,Vector2(e['x'],e['y']),_uses_port(actor)):distance=d;best=n
  if best<0:return false
  var e:Dictionary=enemies[best];actor.facing=1.0 if e['x']>actor.position.x else -1.0
  strikes[key]={'enemy':best,'remaining':float(weapon.get('windup',.18)),'origin':actor.position.x,'floor':game.scheduler.navigation.floor_at(actor.position),'facing':actor.facing}
@@ -104,9 +104,9 @@ func attack(game: Node2D,id: int) -> bool:
  actor.fatigue=minf(100,actor.fatigue+CombatRules.effort(weapon))
  return true
 
-func _clear(game: Node2D,a: Vector2,b: Vector2,ranged: bool) -> bool:
- if a.y>530 and minf(a.x,b.x)<150 and maxf(a.x,b.x)>150 and gate>0 and not gate_open:return ranged and game.residence.security['gate']>0
- if a.y<530 and minf(a.x,b.x)<915 and maxf(a.x,b.x)>915 and window>0 and not window_open:return ranged and game.residence.security['mesh']>0
+func _clear(game: Node2D,a: Vector2,b: Vector2,can_use_port: bool) -> bool:
+ if a.y>530 and minf(a.x,b.x)<150 and maxf(a.x,b.x)>150 and gate>0 and not gate_open:return can_use_port and game.residence.security['gate']>0
+ if a.y<530 and minf(a.x,b.x)<915 and maxf(a.x,b.x)>915 and window>0 and not window_open:return can_use_port and game.residence.security['mesh']>0
  return true
 
 func start_action(game: Node2D,kind: String,id: int) -> bool:
@@ -156,7 +156,7 @@ func tick(game: Node2D,delta: float) -> void:
    if ranged:
     if game.expansion.ammo<=0:strikes.erase(key);continue
     game.expansion.ammo-=1;ammo_spent+=1;game.residence.noise=minf(100,game.residence.noise+2)
-   var clear:bool=absf(actor.position.y-float(e['y']))<28 and absf(actor.position.x-float(e['x']))<float(weapon.get('reach',66))+5 and (float(e['x'])-actor.position.x)*float(s['facing'])>=-10 and _clear(game,actor.position,Vector2(e['x'],e['y']),ranged)
+   var clear:bool=absf(actor.position.y-float(e['y']))<28 and absf(actor.position.x-float(e['x']))<float(weapon.get('reach',66))+5 and (float(e['x'])-actor.position.x)*float(s['facing'])>=-10 and _clear(game,actor.position,Vector2(e['x'],e['y']),_uses_port(actor))
    if clear:
     game.game_audio.combat_cue('hit')
     var damage:=CharacterAbilities.melee_damage(actor,int(weapon.get('damage',0)),false) if not ranged and not weapon.is_empty() else (CharacterAbilities.ranged_damage(actor,int(weapon.get('damage',0))) if ranged else 0)
@@ -188,8 +188,15 @@ func tick(game: Node2D,delta: float) -> void:
    for id in participants:
     var defender:Survivor=game.survivors[id]
     if defender.health>0 and point.distance_to(defender.position)<85 and _clear(game,point,defender.position,false):outside=false;break
+  # Stakes are outside both portals. Opening a door must not make the
+  # approach safe for a wave. Charge only once, including after reload.
+  if game.residence.security['stakes']>0 and not e['trapped'] and ((e['entry']==0 and point.x<150 and point.y>530) or (e['entry']==1 and point.x>915 and point.y<530)):
+   e['hp']=maxi(0,int(e['hp'])-16)
+   e['trapped']=true
+   e['hurt']=.4
+   enemy_hit.emit(enemies.find(e),point,float(e['direction']),16,e['hp']<=0)
+   continue
   if outside:
-   if game.residence.security['stakes']>0 and not e['trapped']:e['hp']=maxi(0,int(e['hp'])-16);e['trapped']=true;e['hurt']=.4
    var damage:=12.0 if e['kind']=='brute' else 5.0
    if e['entry']==0:gate=maxf(0,gate-delta*damage)
    else:window=maxf(0,window-delta*damage)
@@ -246,14 +253,15 @@ func tick(game: Node2D,delta: float) -> void:
      if not actor.route.is_empty():actor.state=Survivor.TaskState.RETURNING;continue
   var near:=false
   for e in enemies:
-   if e['hp']>0 and not e['escaped'] and actor.position.distance_to(Vector2(e['x'],e['y']))<float(actor.weapon().get('reach',66)):near=true;break
+   var point:=Vector2(e['x'],e['y'])
+   if e['hp']>0 and not e['escaped'] and absf(point.y-actor.position.y)<28 and actor.position.distance_to(point)<float(actor.weapon().get('reach',66)) and _clear(game,actor.position,point,_uses_port(actor)):near=true;break
   if near:attack(game,id)
   elif game.cycle.roles[id]=='guard' and actor.route.is_empty() and not actions.has(str(id)):
    var chosen:Dictionary={};var distance:=INF
    for e in enemies:
     if e['hp']<=0 or e['escaped']:continue
     var target:=Vector2(e['x'],e['y'])
-    if not _clear(game,actor.position,target,false):continue
+    if not _clear(game,actor.position,target,_uses_port(actor)):continue
     var d:float=actor.position.distance_to(target)
     if d<distance:distance=d;chosen=e
    if not chosen.is_empty():
@@ -265,6 +273,9 @@ func tick(game: Node2D,delta: float) -> void:
  if (wave>=waves() or elapsed>=180) and enemies.all(func(e):return e['hp']<=0 or e['escaped']):finish(game)
  elif participants.all(func(id):return game.survivors[id].health<=0):finish(game)
  game.self_care.sync(game)
+
+func _uses_port(actor: Survivor) -> bool:
+ return actor.weapon().has("magazine") or (not actor.weapon().is_empty() and actor.weapon_item.get("kind","")=="spear")
 
 func _walk(game: Node2D,e: Dictionary,to: Vector2,speed: float,delta: float) -> void:
  var point:=Vector2(e['x'],e['y'])

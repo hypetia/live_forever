@@ -8,6 +8,7 @@ var ambience := false
 var volume := 0.5
 var fullscreen := false
 var effects: AudioStreamPlayer
+var siren: AudioStreamPlayer
 var wind: AudioStreamPlayer
 var music: AudioStreamPlayer
 var foley: AudioStreamPlayer
@@ -35,6 +36,8 @@ func _ready() -> void:
 			if setting is bool: fullscreen = setting
 	effects = AudioStreamPlayer.new()
 	add_child(effects)
+	siren = AudioStreamPlayer.new()
+	add_child(siren)
 	wind = AudioStreamPlayer.new()
 	add_child(wind)
 	foley = AudioStreamPlayer.new()
@@ -42,7 +45,7 @@ func _ready() -> void:
 	music = AudioStreamPlayer.new()
 	add_child(music)
 	if sound_bank.is_empty():
-		for kind in ["work", "danger", "return", "notice", "hit", "push", "miss", "blocked", "shot", "hurt", "foot_wood", "foot_gravel", "door", "search", "cook", "hammer", "chop", "latch", "glass_break", "foot_water", "foot_snow", "foot_metal", "foot_glass"]: sound_bank[kind] = _tone(kind)
+		for kind in ["dodge","work", "danger", "return", "notice", "hit", "push", "miss", "blocked", "shot", "hurt", "foot_wood", "foot_gravel", "door", "search", "cook", "hammer", "chop", "latch", "glass_break", "foot_water", "foot_snow", "foot_metal", "foot_glass"]: sound_bank[kind] = _tone(kind)
 		sound_bank["wind"] = _wind()
 	sounds = sound_bank
 	wind.stream = sound_bank["wind"]
@@ -89,6 +92,8 @@ func _tone(kind: String) -> AudioStreamWAV:
 		var frequency := 220.0 if kind == "danger" else 440.0 if kind == "notice" else 554.37 if kind == "work" else 659.25
 		var envelope := sin(PI * t / seconds) * exp(-t * 8)
 		var value := (sin(TAU * frequency * t) + 0.25 * sin(TAU * frequency * 2 * t)) * envelope * 0.35
+		if kind == "dodge":
+			value = sin(TAU * (170*t-400*t*t)) * envelope * .48 + sin(15000*t*t)*envelope*.2
 		if kind in ["hit", "push", "miss", "blocked", "shot"]:
 			var pitch := 65.0 if kind == "shot" else 115.0 if kind == "hit" else 165.0 if kind == "push" else 390.0 if kind == "miss" else 90.0
 			value = sin(TAU * (pitch * t - 160 * t * t)) * exp(-t * 32) * 0.5 * minf(t * 700, 1)
@@ -141,7 +146,33 @@ func _wind() -> AudioStreamWAV:
 	return sound
 
 
+func sync_siren(active: bool) -> void:
+	if DisplayServer.get_name() == "headless": return
+	if not active or not enabled or volume <= 0:
+		if siren.playing: siren.stop()
+		return
+	if siren.playing: return
+	if not sound_bank.has("siren"):
+		var sound := AudioStreamWAV.new()
+		sound.format = AudioStreamWAV.FORMAT_16_BITS
+		sound.mix_rate = 16000
+		sound.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		sound.loop_end = 32000
+		var samples := PackedByteArray()
+		samples.resize(64000)
+		for i in range(32000):
+			var t := float(i)/16000
+			var phase := TAU*316*t-92*cos(PI*t)
+			samples.encode_s16(i*2,int((sin(phase)+.26*sin(phase*2)+.16*sin(phase*3)) * 14000 * sin(t*PI*.5)))
+		sound.data = samples
+		sound_bank["siren"] = sound
+	siren.stream = sound_bank["siren"]
+	siren.volume_db = linear_to_db(volume*.21)
+	siren.play()
+
+
 func stop_audio() -> void:
+	if is_instance_valid(siren): siren.stop()
 	for player in [effects, wind, music, foley]:
 		if is_instance_valid(player):
 			player.stop()

@@ -65,6 +65,10 @@ func assign_gear(game: Node2D, id: int, actor_id: int) -> bool:
 	if game.game_over or not game.cycle.phase in ["day", "planning"]: return false
 	if actor_id < -1 or actor_id >= game.survivors.size(): return false
 	if actor_id >= 0 and game.survivors[actor_id].health <= 0: return false
+	return _set_owner(game,id,actor_id)
+
+
+func _set_owner(game: Node2D, id: int, actor_id: int) -> bool:
 	for item in gear:
 		if int(item["id"]) != id: continue
 		var owner: String = "" if actor_id == -1 else game.survivors[actor_id].person.persona
@@ -431,3 +435,69 @@ static func validate(data: Variant, world: Dictionary) -> String:
 		if world["campaign"].is_empty() or world["campaign"]["phase"] != "day" or not actor["orders"].is_empty() or not int(actor["state"]) in [Survivor.TaskState.IDLE, Survivor.TaskState.RETURNING] or actor["health"] <= 0: return "制作行动与昼夜或角色不符"
 		if world["campaign"]["actions"].any(func(action): return action["actor"] == job["actor"]) or world["campaign"]["builds"].any(func(build): return build["state"] == "blueprint" and build["actor"] == job["actor"]): return "制作人员重复占用"
 	return ""
+
+
+# One explicit planning action. Keep all functioning gear, never strip
+# another survivor and leave one free cargo slot whenever possible.
+func complete_kit(game: Node2D) -> void:
+	var id: int = game.cycle.scavenger()
+	if game.cycle.phase != "planning" or id < 0: return
+	var actor: Survivor = game.survivors[id]
+	if actor.health <= 0: return
+	for slot in ["weapon","coat","armor","tool"]:
+		var current: Dictionary = actor.get(slot+"_item")
+		if not current.is_empty() and current["durability"]>0: continue
+		var used := reserved_slots(game)+BackpackStacks.slots(game.cycle.loadout)
+		if current.is_empty() and slot!="coat" and used+1>=game.cycle.capacity(game): continue
+		var best := -1
+		var score := 0.0
+		for item in gear:
+			if item["owner"]!="" or item["durability"]<=0: continue
+			var stats: Dictionary = GearCatalog.ITEMS[item["kind"]]
+			if stats["slot"]!=slot or (stats.has("magazine") and ammo_loadout<=0): continue
+			var quality := float(item["durability"])/float(stats["durability"])
+			var value := quality*float(stats.get("damage",stats.get("protection",1)))
+			if value>score:
+				best = int(item["id"])
+				score = value
+		if best>=0: assign_gear(game,best,id)
+
+
+func readiness(game: Node2D) -> String:
+	var id: int = game.cycle.scavenger()
+	if id < 0: return ""
+	var actor: Survivor = game.survivors[id]
+	var warnings := PackedStringArray()
+	if actor.health < 45 or actor.fatigue > 80: warnings.append("建议换人休整")
+	if actor.weapon().is_empty(): warnings.append("武器损坏" if not actor.weapon_item.is_empty() else "徒手出发")
+	elif actor.weapon().has("magazine") and ammo_loadout==0: warnings.append("没有携带弹药")
+	elif actor.weapon_item["durability"] <= int(actor.weapon()["wear"])*4: warnings.append("武器耐久不足")
+	if game.expedition.area()["risk"]=="极高": warnings.append("极高风险 · 建议潜行")
+	if int(game.cycle.loadout.get("medicine",0))==0: warnings.append("未带药品")
+	return "    /    ".join(warnings)
+
+
+# The initial defense pause is the only time the reserve rack is available.
+# Give priority to the controlled survivor; no weapons are created or repaired.
+func arm_defenders(game: Node2D) -> int:
+	if game.cycle.phase!="siege" or not game.siege.active or not game.paused or game.siege.elapsed>0: return 0
+	var order: Array = game.siege.participants.duplicate()
+	order.erase(game.selected_id)
+	if game.siege.participants.has(game.selected_id): order.push_front(game.selected_id)
+	var issued := 0
+	for id in order:
+		var a: Survivor = game.survivors[id]
+		if a.health<=0 or not a.weapon().is_empty(): continue
+		var best := -1
+		var score := 0.0
+		for item in gear:
+			if item["owner"]!="" or item["durability"]<=0: continue
+			var stats: Dictionary = GearCatalog.ITEMS[item["kind"]]
+			if stats["slot"]!="weapon" or stats.has("magazine"): continue
+			var quality := float(item["durability"])/float(stats["durability"])
+			var value := quality*float(stats["damage"])
+			if value>score:
+				best=int(item["id"])
+				score=value
+		if best>=0 and _set_owner(game,best,id): issued+=1
+	return issued

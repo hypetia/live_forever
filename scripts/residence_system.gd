@@ -11,7 +11,7 @@ const PROJECTS := {
 	"gate": {"name": "加固入口门", "cost": {"materials": 5, "tools": 1}, "seconds": 34.0, "hint": "两级，每级防守+0.35；受安防耐久影响。"},
 	"mesh": {"name": "封护窗网", "cost": {"materials": 4, "tools": 1}, "seconds": 30.0, "hint": "两级，每级防守+0.25，减少突破时的伤害。"},
 	"alarm": {"name": "拉线预警铃", "cost": {"materials": 2, "tools": 1}, "seconds": 22.0, "hint": "放大守夜者的防守贡献30%；不能代替守夜。"},
-	"stakes": {"name": "外围拒马", "cost": {"materials": 5}, "seconds": 36.0, "hint": "防守+0.45，每次袭击额外磨损；需维护。"},
+	"stakes": {"name": "外围拒马", "cost": {"materials": 5}, "seconds": 36.0, "hint": "防守+0.45，门窗外每个敌人受伤16并停步。每次袭击额外磨损。"},
 	"maintain": {"name": "维护门窗与拒马", "cost": {"materials": 2}, "seconds": 18.0, "hint": "恢复45安防耐久，不能恢复房屋结构。"},
 	"guitar": {"name": "修好旧吉他", "cost": {"materials": 3, "tools": 1}, "seconds": 28.0, "hint": "可安排演奏；维尼演奏安抚效果更好，会制造少量噪声。"},
 	"music": {"name": "为同伴弹奏", "cost": {}, "seconds": 20.0, "hint": "每人每天一次；在场同伴恢复心境、减轻压力，不代替睡眠。"},

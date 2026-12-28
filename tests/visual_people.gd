@@ -3,8 +3,10 @@ extends "res://tests/visual_long_term.gd"
 
 func choose_profile(scene: Node2D, expected: int) -> void:
 	await dialog_click(scene.center, scene.center.roster_picker)
-	var popup: PopupMenu = scene.center.roster_picker.get_popup()
-	await click_at(Vector2(popup.position) + Vector2(popup.size.x * 0.5, (expected + 0.5) * popup.size.y / popup.item_count))
+	await process_frame
+	await dialog_click(scene.center, scene.center.roster_picker.choices[expected])
+	await process_frame
+	await process_frame
 	check(scene.selected_id == expected, "actual profile dropdown selects member %d" % expected)
 
 
@@ -72,7 +74,7 @@ func _run() -> void:
 	check(scene.center.candidate_picker.get_item_metadata(0) == "he" and not scene.center.recruit_button.disabled, "third-day visitor appears and can be paid with real supplies")
 	var before: Dictionary = scene.inventory.snapshot()
 	await dialog_click(scene.center, scene.center.recruit_button)
-	check(scene.survivors.size() == 4 and scene.cards.size() == 4 and scene.survivors[3].display_name == "祝九「铁锅女王」", "actual recruit button creates the distinct fourth survivor and card")
+	check(scene.survivors.size() == 4 and scene.cards.size() == 4 and scene.survivors[3].person.persona == "he" and scene.survivors[3].display_name == PeopleCatalog.DATA["he"]["name"], "actual recruit button creates the distinct fourth survivor and card")
 	check(scene.inventory.amount("raw_food") == before["raw_food"] - 2 and scene.inventory.amount("water") == before["water"] - 2 and scene.inventory.amount("medicine") == before["medicine"] - 1, "recruitment spends its complete real survival cost")
 	check(scene.center.roster_picker.item_count == 4 and not scene.survivors[3].person.routine, "new member is selectable without silently enabling resource spending")
 	await picture("res://docs/people-preview.png")

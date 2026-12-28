@@ -13,6 +13,8 @@ const CONTRACTS := {
 	"meal_batch":{"name":"互助点集体热餐","type":"food","recipes":["cook_batch","cook_stew","cook_pot"],"goal":4,"risk":"低 · 使用二级厨房新配方","reward":{"tools":1,"water":3},"cost":{"meals":4},"hint":"接取后用高级配方做出4份熟食，再交付4份换取工具和饮水。"},
 	"meal_pot":{"name":"集中备餐接应","type":"food","recipes":["cook_pot"],"goal":6,"risk":"低 · 使用三级厨房大锅饭","reward":{"medicine":1,"fuel":2,"materials":2},"cost":{"meals":6},"hint":"接取后用大锅烩饭做出6份熟食，再交付6份。注意给队伍留饭。"},
 }
+const Relay = preload("res://scripts/relay_network.gd")
+var relay := Relay.new()
 var contract := ""
 var status := ""
 var accepted_window := -1
@@ -118,15 +120,26 @@ func claim(game: Node2D) -> bool:
 	return true
 
 func snapshot() -> Dictionary:
-	return {"contract":contract,"status":status,"accepted_window":accepted_window,"deadline":deadline,"progress":progress,"trip_progress":trip_progress,"trip_start_dead":trip_start_dead,"rewards_received":rewards_received}
+	var result := {"contract":contract,"status":status,"accepted_window":accepted_window,"deadline":deadline,"progress":progress,"trip_progress":trip_progress,"trip_start_dead":trip_start_dead,"rewards_received":rewards_received}
+
+	if relay.last_night>0: result["relay"]=relay.snapshot()
+	return result
 
 func restore(data: Dictionary) -> void:
-	var source := CampaignDirector.new().snapshot() if data.is_empty() else data
+	relay.restore(data.get("relay",{}))
+	var source := CampaignDirector.new().snapshot() if data.is_empty() else data.duplicate()
+	source.erase("relay")
 	for key in source: set(key,int(source[key]) if key not in ["contract","status"] else source[key])
 
 static func validate(data: Variant, world: Dictionary) -> String:
 	if data is Dictionary and data.is_empty(): return "" if world["campaign"].is_empty() else "缺少街区动态记录"
-	if world["campaign"].is_empty() or not CharacterState.keys(data,CampaignDirector.new().snapshot().keys()): return "街区动态字段无效"
+	if world["campaign"].is_empty() or not data is Dictionary: return "街区动态字段无效"
+	if data.has("relay"):
+		var issue := Relay.validate(data["relay"],world)
+		if not issue.is_empty(): return issue
+		data=data.duplicate()
+		data.erase("relay")
+	if not CharacterState.keys(data,CampaignDirector.new().snapshot().keys()): return "街区动态字段无效"
 	if not data["status"] in ["","active","ready","claimed","expired","abandoned"] or not data["contract"] is String: return "委托状态无效"
 	for key in ["accepted_window","deadline","progress","trip_progress","trip_start_dead","rewards_received"]:
 		if not CharacterState.integer(data[key],-1 if key == "accepted_window" else 0,10000000): return "委托进度无效"

@@ -11,7 +11,7 @@ func _run() -> void:
 	await keypress(KEY_K)
 	check(game.interface.workshop_open and game.paused, "K opens actual paused equipment workshop")
 	await picture("res://docs/v12-workshop.png")
-	await click_button(game.interface.workshop_panel, "关闭")
+	await click_button(game.interface.workshop_panel, "返回")
 	check(not game.interface.workshop_open and not game.paused, "mouse closes workshop and restores time")
 	game.end_day()
 	await process_frame

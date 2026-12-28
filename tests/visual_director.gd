@@ -46,7 +46,7 @@ func _run() -> void:
 	await picture("res://docs/v15-people.png")
 	await keypress(KEY_ESCAPE)
 	game.end_day()
-	check(game.interface.plan_forecast.text.contains("℃") and game.interface.plan_forecast.text.contains("尸群"),"night planning shows weather and danger before departure")
+	check(game.interface.plan_forecast.text.contains("℃") and game.interface.plan_forecast.text.contains("夜袭风险"),"night planning shows weather and danger before departure")
 	await picture("res://docs/v15-planning.png")
 	await keypress(KEY_ENTER)
 	await keypress(KEY_U)

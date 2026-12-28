@@ -20,7 +20,7 @@ func _run() -> void:
 	var field: ExpeditionState = game.expedition
 	var actor: Survivor = game.survivors[field.actor_id]
 	# Declared stack presentation fixture; actual pickup/return APIs are still used.
-	field.bag = {"raw_food":5,"water":5,"fuel":5,"meals":0,"materials":17,"tools":2,"medicine":3}
+	field.bag = {"raw_food":5,"water":5,"fuel":5,"meals":0,"materials":17,"tools":5,"medicine":3}
 	field.player_x = 300
 	field._search(10,actor)
 	game._process(0)
@@ -49,7 +49,7 @@ func _run() -> void:
 	check(field.bag["water"] == 5 and field.bag["raw_food"] == 5 and field.sites[0]["contents"]["water"] == 1,"immediate put-back selects water, not the neighboring food stack")
 	await click_at(ui.loot_buttons["water"].get_global_rect().get_center())
 	check(field.bag["water"] == 6 and field.bag["raw_food"] == 5,"taking the just-returned water preserves all other item quantities")
-	field.bag["water"] = 0; field.bag["fuel"] = 0; field.bag["tools"] = 6
+	field.bag["water"] = 0; field.bag["fuel"] = 0; field.bag["tools"] = 6*BackpackStacks.limit("tools")
 	field.sites[0]["contents"]["water"] = 1
 	ui.refresh()
 	check(field.used_capacity() == 14 and ui.loot_buttons["water"].disabled,"a new item type is disabled when no cell is free")

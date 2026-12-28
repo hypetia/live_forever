@@ -19,6 +19,13 @@ func setup(scene: Node2D) -> void:
 func tick(delta: float) -> void:
  if game.cycle.phase=='dawn' and game.expansion.endless:
   game.begin_day();phase_started=game.simulation_time;return
+ if game.cycle.phase=='scavenge' and game.expedition.loot_site>=0:
+  var box=game.director.relay
+  if box.at_box(game) and box.calls==0:
+   var resource:String=box.request(game.cycle.night_day)[0]
+   if resource in ['water','raw_food'] and game.inventory.amount(resource)>=6:
+    game.expedition.take_loot(resource,1,game.survivors[game.expedition.actor_id])
+    box.decide(game,'give')
  if game.cycle.phase=='siege':
   _defend(delta)
   return
@@ -27,7 +34,9 @@ func tick(delta: float) -> void:
 func _defend(delta: float) -> void:
  var s:SiegeState=game.siege
  if seen_siege_day!=s.day:seen_siege_day=s.day;siege_count+=1
- if game.paused:game.paused=false
+ if game.paused:
+  game.expansion.arm_defenders(game)
+  game.paused=false
  var best:=-1;var value:=-1.0
  for id in s.participants:
   var a:Survivor=game.survivors[id]
@@ -70,20 +79,28 @@ func _combat(controls: Dictionary) -> Dictionary:
  if actor.health<78 or actor.infection>=18:
   if f.bag['medicine']>0:game.expedition_medicine()
  var input:=controls.duplicate()
- if style=='quiet' and not returning:input['sneak']=true;input['sprint']=false
+ # A melee push cannot clear a dock full of infected. Approach extreme
+ # risk sites quietly even with fortifications at home.
+ if (style=='quiet' or f.area()['risk']=='极高' or actor.weapon().is_empty() or game.districts.regions[f.location_id]['heat']>=35 or actor.speciality=='医护') and not returning:
+  input['sneak']=true;input['sprint']=false
  var nearest:Dictionary={};var distance:=INF
  for enemy in f.enemies:
   if enemy['hp']<=0 or not f.interior.visible(f,float(enemy['x']),int(enemy['floor'])) or not f.enemy_can_reach(enemy):continue
   var d:=absf(float(enemy['x'])-f.player_x)
   if d<distance:distance=d;nearest=enemy
  if nearest.is_empty():return input
+ if game.director.relay.calls>0 and distance<230 and f.area()['risk']=='极高' and nearest['mode']=='patrol' and signf(float(nearest['x'])-f.player_x)==f.facing:
+  game.director.relay.call_allies(game)
  var direction:=signf(float(nearest['x'])-f.player_x)
  var reach:float=actor.weapon().get('reach',75)
  if distance<reach-5 and f.climb_target==-1 and f.attack_obstruction(nearest,actor).is_empty():
   if f.facing!=direction:return {'axis':direction,'sneak':style=='quiet'}
   if f.attack_cooldown<=0:game.expedition_attack()
   input['axis']=0.0;input['interact']=false
- if nearest['mode']=='windup':input={'axis':-direction if distance<CombatRules.bite_range(nearest['kind'])+35 else 0.0,'sprint':true}
+ if nearest['mode']=='windup':
+  if distance<CombatRules.bite_range(nearest['kind'])+20 and f.facing==direction and float(nearest['timer'])<=.32 and f.backstep(actor):
+   return {}
+  input={'axis':-direction if distance<CombatRules.bite_range(nearest['kind'])+35 else 0.0,'sprint':true}
  return input
 
 func _manage_expansion() -> void:
@@ -163,7 +180,11 @@ func _select_night() -> void:
   var score:float=actor.health-actor.fatigue*.4-actor.infection*.3+(25 if actor.person.persona=='chen' else 15 if actor.person.persona=='tang' else 8 if actor.person.persona=='lin' else 0)
   if score>best:best=score;scout=actor.survivor_id
  if scout<0:
-  game.cycle.roles.assign(['guard','bed','floor']);game.start_expedition();return
+  # The old fallback assigned dead people to guard, then retried the
+  # rejected departure forever. Use the same all-stay action as the UI.
+  game.interface._stay_home()
+  game.start_expedition()
+  return
  game.cycle.roles.clear()
  for actor in game.survivors:game.cycle.roles.append('floor' if actor.health>0 else 'dead')
  game.cycle.roles[scout]='scavenge'
@@ -193,9 +214,10 @@ func _select_night() -> void:
  toolkits.sort_custom(func(a,b):return a['durability']>b['durability'])
  if not toolkits.is_empty():game.expansion.assign_gear(game,toolkits[0]['id'],scout)
  game.cycle.loadout.clear()
- if game.inventory.amount('medicine')>0:game.cycle.loadout['medicine']=1
+ if game.inventory.amount('medicine')>0:game.cycle.loadout['medicine']=mini(2,game.inventory.amount('medicine')) if game.expedition.area()['risk']=='极高' else 1
  _extra_loadout()
  game.expansion.use_night_heat=game.expansion.outside(game)<0
+ if game.survivors[scout].weapon().is_empty():game.expansion.complete_kit(game)
  if game.start_expedition():target=-1;returning=false;visited.clear()
 
 func _next_site(field: ExpeditionState) -> int:

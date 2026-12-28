@@ -7,7 +7,10 @@ const VERSION := 21
 const MAX_BYTES := 2 * 1024 * 1024
 const STATIONS := ["workbench", "stove", "table", "bed"]
 const FLOAT_FIELDS := ["work_elapsed", "work_duration", "hunger", "fatigue", "health", "injury", "infection", "illness", "cold_exposure", "movement_clock", "facing"]
-var path := "user://shelter_v1.json"
+const PLAYER_SLOT := "user://shelter_v1.json"
+var path := PLAYER_SLOT
+# Only a file already present at startup needs an untouched rollback copy.
+var preserve_existing := false
 
 
 static func capture(game: Node2D) -> Dictionary:
@@ -397,52 +400,58 @@ func _read_file(filename: String) -> Dictionary:
 		return {"ok": false, "message": "存档校验失败"}
 	if parser.parse(envelope["data_json"]) != OK:
 		return {"ok": false, "message": "存档数据格式损坏"}
-	var data: Variant = parser.data
-	var migrated := int(envelope["version"]) < VERSION
-	if int(envelope["version"]) == 1:
-		data = migrate_v1(data)
-	if int(envelope["version"]) <= 2:
-		data = migrate_v2(data)
-	if int(envelope["version"]) <= 3:
-		data = migrate_v3(data)
-	if int(envelope["version"]) <= 4:
-		data = migrate_v4(data)
-	if int(envelope["version"]) <= 5:
-		data = migrate_v5(data)
-	if int(envelope["version"]) <= 6:
-		data = migrate_v6(data)
-	if int(envelope["version"]) <= 7:
-		data = migrate_v7(data)
-	if int(envelope["version"]) <= 8:
-		data = migrate_v8(data)
-	if int(envelope["version"]) <= 9:
-		data = migrate_v9(data)
-	if int(envelope["version"]) <= 10:
-		data = migrate_v10(data)
-	if int(envelope["version"]) <= 11:
-		data = migrate_v11(data)
-	if int(envelope["version"]) <= 12:
-		data = migrate_v12(data)
-	if int(envelope["version"]) <= 13:
-		data = migrate_v13(data)
-	if int(envelope["version"]) <= 14:
-		data = migrate_v14(data)
-	if int(envelope["version"]) <= 15:
-		data = migrate_v15(data)
-	if int(envelope["version"]) <= 16:
-		data = migrate_v16(data)
-	if int(envelope["version"]) <= 17:
-		data = migrate_v17(data)
-	if int(envelope["version"]) <= 18:
-		data = migrate_v18(data)
-	if int(envelope["version"]) <= 19:
-		data = migrate_v19(data)
-	if int(envelope["version"])<=20 and data is Dictionary and not data.has("production"):
-		data["production"]={} if data.get("campaign",{}).is_empty() else WorkshopProduction.new().snapshot()
+	var version := int(envelope["version"])
+	var migrated := version < VERSION
+	var data: Variant = upgrade_snapshot(parser.data,version)
 	var error := validate(data)
 	if not error.is_empty():
 		return {"ok": false, "message": error}
 	return {"ok": true, "data": data, "migrated": migrated}
+
+
+static func upgrade_snapshot(data: Variant,version: int) -> Variant:
+	if version<1 or version>VERSION:return null
+	if version == 1:
+		data = migrate_v1(data)
+	if version <= 2:
+		data = migrate_v2(data)
+	if version <= 3:
+		data = migrate_v3(data)
+	if version <= 4:
+		data = migrate_v4(data)
+	if version <= 5:
+		data = migrate_v5(data)
+	if version <= 6:
+		data = migrate_v6(data)
+	if version <= 7:
+		data = migrate_v7(data)
+	if version <= 8:
+		data = migrate_v8(data)
+	if version <= 9:
+		data = migrate_v9(data)
+	if version <= 10:
+		data = migrate_v10(data)
+	if version <= 11:
+		data = migrate_v11(data)
+	if version <= 12:
+		data = migrate_v12(data)
+	if version <= 13:
+		data = migrate_v13(data)
+	if version <= 14:
+		data = migrate_v14(data)
+	if version <= 15:
+		data = migrate_v15(data)
+	if version <= 16:
+		data = migrate_v16(data)
+	if version <= 17:
+		data = migrate_v17(data)
+	if version == 18:
+		data = migrate_v18(data)
+	if version == 19:
+		data = migrate_v19(data)
+	if version<=20 and data is Dictionary and not data.has("production"):
+		data["production"]={} if data.get("campaign",{}).is_empty() else WorkshopProduction.new().snapshot()
+	return data
 
 
 static func migrate_v1(data: Variant) -> Variant:
@@ -579,6 +588,17 @@ func write_state(game: Node2D) -> Dictionary:
 	var verification := _read_file(path + ".tmp")
 	if write_error != OK or not verification["ok"]:
 		return {"ok": false, "message": "临时存档写入校验失败：" + verification.get("message", "写入错误")}
+	# The older executable rejects new in-flight fields. Preserve the first
+	# valid old profile independently of the usual rolling backup.
+	if preserve_existing and path == PLAYER_SLOT:
+		var frozen := destination + ".before-night-shift"
+		if not FileAccess.file_exists(frozen):
+			var old := read_state()
+			if old["ok"]:
+				var from := destination + (".bak" if old["backup"] else "")
+				if DirAccess.copy_absolute(from,frozen+".tmp")!=OK or DirAccess.rename_absolute(frozen+".tmp",frozen)!=OK:
+					return {"ok":false,"message":"保留旧存档失败，原存档未改动。"}
+		preserve_existing = false
 	# Never replace a good backup with a damaged primary.
 	if _read_file(path)["ok"]:
 		if DirAccess.copy_absolute(destination, destination + ".bak.tmp") != OK or DirAccess.rename_absolute(destination + ".bak.tmp", destination + ".bak") != OK:

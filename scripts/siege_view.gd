@@ -7,6 +7,7 @@ var pause_panel: Panel
 var effects:=CombatEffects.new()
 var previous_elapsed:=-1.0
 var wave_label: Label
+var reserve: Button
 func _ready() -> void:
  z_index=20
  game.siege.enemy_hit.connect(func(index: int,at: Vector2,direction: float,damage: int,lethal: bool):effects.hit(index,at,direction,damage,lethal))
@@ -15,19 +16,31 @@ func _ready() -> void:
  toolbar=HBoxContainer.new();toolbar.position=Vector2(745,814);toolbar.add_theme_constant_override('separation',5);hud.add_child(toolbar)
  for pair in [['J 攻击',func():game.siege.attack(game,game.selected_id)],['E 门',func():game.siege.toggle(game,'gate')],['X 窗',func():game.siege.toggle(game,'window')],['V 修补',func():game.siege.start_action(game,'repair',game.selected_id)],['F 救护',func():game.siege.start_action(game,'heal',game.selected_id)],['暂停',func():game.toggle_pause()]]:
   var b:=Button.new();b.text=pair[0];b.custom_minimum_size=Vector2(108,44);b.focus_mode=Control.FOCUS_NONE;b.theme=GameUi.theme();toolbar.add_child(b);b.pressed.connect(pair[1])
- pause_panel=Panel.new();pause_panel.position=Vector2(490,230);pause_panel.size=Vector2(460,390);pause_panel.theme=GameUi.theme();pause_panel.add_theme_stylebox_override('panel',GameUi.box(GameUi.PANEL));hud.add_child(pause_panel)
- var box:=VBoxContainer.new();box.position=Vector2(25,20);box.size=Vector2(410,350);box.add_theme_constant_override('separation',16);pause_panel.add_child(box)
- var l:=Label.new();l.text='防守暂停\n守夜同伴会协战；选择人物可亲自接管。';l.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;box.add_child(l)
+ pause_panel=Panel.new();pause_panel.position=Vector2(490,198);pause_panel.size=Vector2(460,470);pause_panel.theme=GameUi.theme();pause_panel.add_theme_stylebox_override('panel',GameUi.box(GameUi.PANEL));hud.add_child(pause_panel)
+ var box:=VBoxContainer.new();box.position=Vector2(25,20);box.size=Vector2(410,425);box.add_theme_constant_override('separation',16);pause_panel.add_child(box)
+ var l:=Label.new();l.text='防守暂停\n守夜同伴会协战；选择人物可亲自接管。\n加固门窗后，铁矛和手枪可从内侧攻击。';l.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;box.add_child(l)
+ reserve=Button.new()
+ reserve.text="补齐备用武器"
+ reserve.tooltip_text="只在防守开始前，从库存为徒手同伴分配空闲近战武器。"
+ reserve.custom_minimum_size=Vector2(410,42)
+ reserve.focus_mode=Control.FOCUS_NONE
+ reserve.pressed.connect(func():
+  var count:int=game.expansion.arm_defenders(game)
+  reserve.text="已分配%d件备用武器"%count if count>0 else "无需分配或没有备用武器"
+  reserve.disabled=true)
+ box.add_child(reserve)
  for pair in [['继续防守 · 空格',func():game.toggle_pause()],['保存 F6',func():game.save_game()],['读取存档 F9',func():game.request_load()],['退出',func():game.exit_dialog.popup_centered()]]:
   var b:=Button.new();b.text=pair[0];b.custom_minimum_size=Vector2(410,42);box.add_child(b);b.pressed.connect(pair[1])
  hud.hide();visible=false;pause_panel.hide()
 func _process(delta: float) -> void:
  hud.visible=game.siege.active;visible=game.siege.active
  if not visible:
+  if reserve.disabled:reserve.text="补齐备用武器";reserve.disabled=false
   effects.clear();previous_elapsed=-1;return
  if game.siege.elapsed<previous_elapsed:effects.clear()
  previous_elapsed=game.siege.elapsed
  if not game.paused:effects.step(delta*game.speed)
+ reserve.visible=game.siege.elapsed<=0
  pause_panel.visible=game.paused
  wave_label.text='基地防守  %d/%d  ·  弹药%d  ·  门%d%% / 窗%d%%' % [game.siege.wave,game.siege.waves(),game.expansion.ammo,roundi(game.siege.gate/game.siege.gate_max*100),roundi(game.siege.window/game.siege.window_max*100)]
  if game.siege.elapsed>=180:wave_label.text+=' · 尸群撤退中'

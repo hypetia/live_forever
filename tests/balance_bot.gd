@@ -4,6 +4,7 @@ extends RefCounted
 
 var game: Node2D
 var recruit_members := false
+var roster_limit := PeopleCatalog.MAX_HISTORY
 var supply_runs := true
 var provide_care := true
 var trips := 0
@@ -92,7 +93,10 @@ func _manage() -> void:
 			var reserve := 3 if resource == "materials" else 1 if resource in ["tools", "medicine"] else 2
 			if game.inventory.amount(resource) < int(cost[resource]) + reserve: afford = false
 		if afford: game.upkeep.upgrade(game.inventory)
-	if recruit_members and game.upkeep.level > 0 and game.inventory.amount("raw_food") >= 4 and game.inventory.amount("water") >= 4 and game.inventory.amount("medicine") >= 2:
+	# After a death, repair the shelter and rebuild drinking reserves before
+	# spending the cost of another mouth. Do not recruit into a water crisis.
+	var stabilized: bool = game.people.deaths.is_empty() or (game.upkeep.integrity>=60 and game.inventory.amount("water")>=9 and game.inventory.amount("raw_food")>=6)
+	if recruit_members and stabilized and game.survivors.size()<roster_limit and game.upkeep.level > 0 and game.inventory.amount("raw_food") >= 4 and game.inventory.amount("water") >= 4 and game.inventory.amount("medicine") >= 2:
 		for id in game.people.offers(game):
 			if game.people.recruit(game, id):
 				game.survivors.back().person.routine = provide_care

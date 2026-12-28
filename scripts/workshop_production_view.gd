@@ -1,8 +1,9 @@
 class_name WorkshopProductionView
 extends RefCounted
+const HandbookPicker = preload("res://scripts/handbook_picker.gd")
 
 static func controls(ui: CampaignInterface,card: Panel,kind: String) -> void:
-	var mode:=OptionButton.new();mode.position=Vector2(16,121);mode.size=Vector2(136,32)
+	var mode:=HandbookPicker.new();mode.position=Vector2(16,121);mode.size=Vector2(136,32)
 	mode.add_item("制作批数");mode.add_item("库存补到")
 	mode.tooltip_text="制作批数：完成指定数量后停止。库存补到：只补充缺口；工具包和开锁器按仓库备用数量计算。"
 	card.add_child(mode);ui.production_modes[kind]=mode

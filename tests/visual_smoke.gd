@@ -79,7 +79,7 @@ func _run() -> void:
 	await click_at(scene.stove.global_position + Vector2(0, -40))
 	await click_at(scene.assign_button.get_global_rect().get_center())
 	check(scene.selected_task == "cook" and scene.survivors[0].orders == ["cook"], "clicking stove selects cooking and assigns it")
-	check("生食×1" in scene.recipe_label.text and "熟食×2" in scene.recipe_label.text, "recipe UI shows the real cost and output")
+	check(ShelterInventory.describe({"raw_food":1}) in scene.recipe_label.text and "熟食×2" in scene.recipe_label.text, "recipe UI shows the real cost and output")
 	for tick_index in range(5 * 60):
 		scene.advance_simulation(1.0 / 60)
 	scene._refresh_hud()

@@ -20,7 +20,7 @@ func reset() -> void:
 	action_beat = -1
 	action_kind = ""
 
-func sample(at: Vector2, delta: float, direction: float) -> Dictionary:
+func sample(at: Vector2, delta: float, direction: float, span: float = 84.0) -> Dictionary:
 	var step := false
 	if not initialized:
 		previous = at
@@ -36,7 +36,7 @@ func sample(at: Vector2, delta: float, direction: float) -> Dictionary:
 		return snapshot(false)
 	var pace := absf(travel.x) / delta
 	var old_phase := phase
-	phase += absf(travel.x) * TAU / 94.0
+	phase += absf(travel.x) * TAU / span
 	step = floori(phase / PI) > floori(old_phase / PI) and pace > 8
 	weight = move_toward(weight, clampf(pace / 115.0, 0, 1), delta * 9)
 	velocity = lerpf(velocity, travel.x / delta, 1 - exp(-delta * 14))

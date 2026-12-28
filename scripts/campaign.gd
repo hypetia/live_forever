@@ -2,6 +2,7 @@ extends "res://scripts/shelter.gd"
 ## The playable campaign. Shelter remains the shared simulation fixture;
 ## this scene owns day/night transitions and direct scene interaction.
 
+const PlayControls = preload("res://scripts/play_controls.gd")
 var _updating_frame := false
 var shelter_keyboard := ShelterKeyboard.new()
 var compact: CompactHud
@@ -93,7 +94,7 @@ func _ready() -> void:
 	scheduler.survivor_lost.connect(func(id: int):production.interrupt(self,id))
 	facilities.sync(self)
 	expansion.sync(self)
-	get_window().title = "封锁区：余生 · v1.22.0"
+	get_window().title = "封锁区：余生 · v1.23.0"
 	neighborhood.sync(self)
 	chronicle.sync(self)
 	scheduler.task_finished.connect(func(id: int,task: String): chronicle.job(self,id,task))
@@ -206,8 +207,10 @@ func restore_neighborhood(data: Dictionary) -> void:
 
 
 func expedition_attack() -> void:
-	neighborhood.cancel()
-	super.expedition_attack()
+	if paused or not expedition.active or _loot_open: return
+	if expedition.request_attack(survivors[expedition.actor_id]):
+		neighborhood.cancel()
+		expedition_view.search_held = false
 
 
 func districts_snapshot() -> Dictionary:
@@ -295,6 +298,7 @@ func director_snapshot() -> Dictionary:
 
 func restore_director(data: Dictionary) -> void:
 	director.restore(data)
+	expedition.relay_site = director.relay.site(cycle.night_day) if expedition.active else -1
 	expansion.sync(self)
 	var loaded_pause := paused
 	if is_instance_valid(briefing): briefing.close()
@@ -587,6 +591,7 @@ func start_expedition(take_tool: bool = false, take_medicine: bool = false) -> b
 	expedition.stacked = true
 	expedition.environment_active = true
 	expedition.begin(id, equipment, 1.0)
+	expedition.relay_site = director.relay.site(cycle.night_day)
 	expedition.reserve_ammo = expansion.ammo_loadout
 	expansion.ammo -= expansion.ammo_loadout
 	expedition.magazine = mini(6, expedition.reserve_ammo) if survivors[id].weapon().has("magazine") else 0
@@ -694,6 +699,8 @@ func _on_expedition_returned(id: int, cargo: Dictionary, survived: bool) -> void
 	expansion.trip_return(self, id, survived and survivors[id].health > 0)
 	super._on_expedition_returned(id, cargo, survived)
 	var return_lines: Array = ["%s已归来；净带回%s。" % [survivors[id].display_name, ShelterInventory.describe(net)] if survived else "%s未能归来；随身物资、零件和装备全部丢失。" % survivors[id].display_name]
+	var message: String = director.relay.finish(self,survived and survivors[id].health>0)
+	if not message.is_empty(): return_lines.append(message)
 	if not siege.begin(self,return_lines): _settle_night(return_lines)
 
 
@@ -859,7 +866,7 @@ func begin_day() -> void:
 
 func _expedition_controls() -> Dictionary:
 	if is_instance_valid(neighborhood_view) and neighborhood_view.opened: return {}
-	if _loot_open: return {}
+	if _loot_open or expedition.stepping(): return {}
 	if cycle.phase == "returning":
 		var forced := _route_controls(110,0,true)
 		forced["force_exit"] = true
@@ -964,6 +971,7 @@ func _process(delta: float) -> void:
 			expedition_view.search_held = false
 		interface.refresh()
 	if is_instance_valid(compact): compact.refresh()
+	game_audio.sync_siren(not paused and expedition.siren_active())
 	game_audio.sync_music(not paused and cycle.phase == "day" and survivors.any(func(actor): return actor.activity.get("kind", "") == "music"))
 
 
@@ -1009,6 +1017,14 @@ func _refresh_hud() -> void:
 		interface.refresh()
 		_sync_props()
 	if is_instance_valid(compact) and not _updating_frame: compact.refresh()
+
+
+func open_station_fast(task_id: String) -> void:
+	# A single shortcut must never inherit a previous multi-batch order.
+	batch_count.value = 1
+	assign_task(task_id)
+	context_open = false
+	_refresh_hud()
 
 
 func open_station(task_id: String) -> void:
@@ -1087,6 +1103,9 @@ func _input(event: InputEvent) -> void:
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
+	if PlayControls.key(self,event):
+		get_viewport().set_input_as_handled()
+		return
 	if is_instance_valid(equipment_view) and equipment_view.opened:
 		if event is InputEventKey and event.pressed and not event.echo:
 			if event.physical_keycode in [KEY_ESCAPE,KEY_O] or (event.physical_keycode == KEY_ENTER and equipment_view.read_only): equipment_view.close()
@@ -1163,6 +1182,10 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			district_view.toggle();get_viewport().set_input_as_handled();return
 		if event.physical_keycode==KEY_E and expedition.active and not _loot_open and not paused and not neighborhood.nearby(self).is_empty() and expedition.interior.nearby(expedition)<0:
 			neighborhood_view.open_at(neighborhood.nearby(self));get_viewport().set_input_as_handled();return
+		if event.physical_keycode == KEY_C and expedition.active and not _loot_open:
+			if not director.relay.call_allies(self): compact.notice("还不能接应 · 在互助箱留下物资并生还。")
+			get_viewport().set_input_as_handled()
+			return
 		if event.physical_keycode == KEY_G and expedition.active:
 			expedition_decoy();get_viewport().set_input_as_handled();return
 		if event.physical_keycode == KEY_U and cycle.phase in ["day","planning","scavenge","returning"]:
@@ -1182,7 +1205,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			expedition_retreat()
 			get_viewport().set_input_as_handled()
 			return
-		if event.physical_keycode == KEY_L and expedition.active and not _loot_open:
+		if event.physical_keycode == KEY_L and expedition.active and not _loot_open and not paused:
 			expedition.reload(survivors[expedition.actor_id])
 			get_viewport().set_input_as_handled()
 			return
@@ -1220,9 +1243,6 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			placement = ""
 			get_viewport().set_input_as_handled()
 			return
-		if event.physical_keycode == KEY_E and cycle.phase == "day" and not context_open:
-			_log("点击设施图标执行行动；制作先选择配方再按E。")
-			return
 	super._unhandled_key_input(event)
 
 
@@ -1239,6 +1259,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if cycle.phase in ["planning", "dawn"] or _loot_open: return
 	if event.button_index == MOUSE_BUTTON_RIGHT:
 		if expedition.active:
+			expedition.attack_buffer = 0
 			cycle.return_requested = false
 			districts.work.clear()
 			neighborhood.cancel()
@@ -1460,7 +1481,7 @@ func _sync_props() -> void:
 
 
 func _draw_house_details() -> void:
-	super._draw_house_details()
+	if residence.current != "shelter": super._draw_house_details()
 	if camp.enabled:_draw_camp_production()
 	if not placement.is_empty():
 		for index in range(CampaignCycle.SLOTS.size()):

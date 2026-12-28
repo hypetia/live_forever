@@ -2,6 +2,7 @@ class_name CommandCenter
 extends AcceptDialog
 ## Pause menu with real destination choices, upkeep, event decisions and guide.
 
+const HandbookPicker = preload("res://scripts/handbook_picker.gd")
 var game: Node2D
 var new_button: Button
 var load_button: Button
@@ -20,16 +21,16 @@ var ambience_check: CheckBox
 var fullscreen_check: CheckBox
 var volume_slider: HSlider
 var _paused_before := false
-var roster_picker: OptionButton
+var roster_picker: HandbookPicker
 var person_text: Label
 var drink_button: Button
 var routine_toggle: CheckBox
 var cooking_toggle: CheckBox
-var support_picker: OptionButton
+var support_picker: HandbookPicker
 var support_button: Button
 var aid_button: Button
 var relationship_text: Label
-var candidate_picker: OptionButton
+var candidate_picker: HandbookPicker
 var candidate_text: Label
 var recruit_button: Button
 var storage_text: Label
@@ -40,7 +41,7 @@ var story_text: Label
 var story_paid: Button
 var story_free: Button
 var story_history: Label
-var goal_picker: OptionButton
+var goal_picker: HandbookPicker
 var goal_text: Label
 var goal_button: Button
 var trade_text: Label
@@ -275,7 +276,7 @@ func _create_people_page() -> void:
 		column.custom_minimum_size.x = 440
 		column.add_theme_constant_override("separation", 10)
 		columns.add_child(column)
-	roster_picker = OptionButton.new()
+	roster_picker = HandbookPicker.new()
 	left.add_child(roster_picker)
 	roster_picker.item_selected.connect(func(index: int): game.select_survivor(index); refresh())
 	person_text = _text(left, "", 15)
@@ -291,7 +292,7 @@ func _create_people_page() -> void:
 		routine_toggle = _check(left, "自动照料：饮水、吃饭、做饭、休息", false, func(value: bool): game.survivors[game.selected_id].person.routine = value)
 		routine_toggle.tooltip_text = "饮水按需要即时使用；做饭、吃饭、睡觉只在空闲时排队。可能消耗食物、水、燃料；不自动花药品或工具。外出前授权的留守照料会继续。随时可关闭。"
 	relationship_text = _text(left, "", 14)
-	support_picker = OptionButton.new()
+	support_picker = HandbookPicker.new()
 	left.add_child(support_picker)
 	support_picker.item_selected.connect(func(_index: int): _refresh_support())
 	var aid_row := HBoxContainer.new()
@@ -303,7 +304,7 @@ func _create_people_page() -> void:
 	support_button.tooltip_text = "共餐安慰：心境+10、压力−20、信任+10；每人180秒冷却，不代替日常进食。"
 	aid_button.tooltip_text = "由当前医护援助所选同伴：生命+20至26、伤势−40、感染−35、疾病−35。消耗药品1，每人180秒冷却。"
 	_text(left, "心境低于25、压力达到80会降效，但不会随机拒绝命令或离队。照顾需求、休息、治疗与共餐都能帮助恢复。", 13)
-	candidate_picker = OptionButton.new()
+	candidate_picker = HandbookPicker.new()
 	right.add_child(candidate_picker)
 	candidate_picker.item_selected.connect(func(_index: int): _refresh_candidate())
 	candidate_text = _text(right, "", 15)
@@ -458,7 +459,7 @@ func _create_goals_page() -> void:
 		column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		column.add_theme_constant_override("separation", 12)
 		columns.add_child(column)
-	goal_picker = OptionButton.new()
+	goal_picker = HandbookPicker.new()
 	left.add_child(goal_picker)
 	for id in GoalCatalog.IDS: goal_picker.add_item(GoalCatalog.NAMES[id])
 	goal_picker.item_selected.connect(func(index: int): game.goals.tracked = GoalCatalog.IDS[index]; _refresh_goals(); game._refresh_hud())

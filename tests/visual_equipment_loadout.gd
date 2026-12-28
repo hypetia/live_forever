@@ -31,7 +31,7 @@ func _run() -> void:
 	await keypress(KEY_ESCAPE)
 	check(not view.opened and not g.paused and not g.center.visible,"closing restores running time without another menu")
 	g.interface.toggle_workshop();g.interface.workshop_section="storage";g.interface._create_workshop()
-	var choice: OptionButton = g.interface.workshop_owner_choices[2]
+	var choice = g.interface.workshop_owner_choices[2]
 	choice.select(0);choice.item_selected.emit(0);await process_frame
 	check(g.survivors[0].weapon_item.is_empty() and g.survivors[1].weapon_item.get("id")==3,"legacy storage warehouse option clears only selected physical item")
 	choice=g.interface.workshop_owner_choices[2]

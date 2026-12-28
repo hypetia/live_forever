@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>封锁区：余生 · 守夜 | 实机对照</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--gold:#edbf72;--light:#ecede8;--fade:#a2b3b6}
+body{margin:0;background:#0d1417;color:var(--light);font-family:system-ui,"Microsoft YaHei",sans-serif}
+main{width:min(94%,1280px);margin:auto;padding:22px 0 38px}
+header,nav,.top,.legend{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+header,.legend{justify-content:space-between}
+.top{font-weight:700;color:var(--gold);letter-spacing:3px;font-size:14px}
+h1{font-size:clamp(21px,2.4vw,32px);margin:8px 0 13px;letter-spacing:1px}
+nav{gap:6px}
+button{background:#18262b;color:var(--light);border:1px solid #3b4a4e;font:inherit;padding:9px 17px;cursor:pointer;border-radius:4px}
+button[aria-pressed=true]{color:#1c201c;background:var(--gold);border-color:var(--gold);font-weight:600}
+button:focus-visible,input:focus-visible{outline:2px solid white;outline-offset:3px}
+section{position:relative;aspect-ratio:8/5;width:min(100%,116vh);margin:12px auto;background:#161d1e;overflow:hidden;border:1px solid #495051;--split:40%}
+img{width:100%;height:100%;position:absolute;inset:0;object-fit:contain;pointer-events:none}
+#left{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+input[type=range]{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize}
+section:focus-within{outline:2px solid var(--gold)}
+#line{position:absolute;top:0;bottom:0;left:var(--split);width:2px;background:var(--gold);pointer-events:none}
+#line:before{position:absolute;content:'‹   ›';font:bold 23px system-ui;white-space:pre;top:48%;left:-23px;background:var(--gold);color:#142428;width:48px;height:44px;line-height:40px;border-radius:50%;text-align:center}
+.legend{margin:14px 0;font-size:14px;color:var(--fade)}
+em{font-style:normal;color:var(--gold)}
+p{color:var(--fade);line-height:1.8;font-size:15px;margin:.6em 0;max-width:83ch}
+footer{border-top:1px solid #33434a;margin-top:24px;padding-top:12px}
+a{color:#bcd7cd;text-underline-offset:4px;margin-right:1.4em}
+[hidden]{display:none!important}
+</style>
+<main>
+<header><div><div class="top">LIVE FOREVER　/　守夜</div><h1>封锁区：余生 · 实机对照</h1></div>
+<nav aria-label="切换场景">
+<button data-image="day" aria-pressed="true">旅社</button>
+<button data-image="street">旧街</button>
+<button data-image="plan">出发</button>
+<button data-image="search">搜刮</button>
+<button data-image="loot">互助箱</button>
+<button data-image="dawn">清晨</button>
+</nav></header>
+<div class="legend"><span id="old">← 1.22.0</span><span id="tip">拖动分界线对比两个版本，也可用左右方向键</span><em>1.23.0 →</em></div>
+<section id="stage">
+<img id="right" src="after-day.png" alt="新版旅社">
+<img id="left" src="before-day.png" alt="原版旅社">
+<div id="line"></div>
+<input type="range" min="0" max="100" value="40" aria-label="旧版画面占比">
+</section>
+<p id="story">开局只有两份熟食。选中空闲人物后按 Enter 可以安排做饭。设施上方的标记和人物卡会跟随工作进度更新。</p>
+<footer>
+<p>图像均来自 Linux 下的 Godot 运行画面。旅社与旧街采用相同渲染测试的前后两次截图，原版为 1280 × 800，新版为 1440 × 900，按比例显示。旧街画面使用指定站位，并关闭房间遮挡以检查美术。出发到清晨的四张截图来自新版连续键鼠测试，保留正式关卡规则。</p>
+<a href="游玩指南.md">游玩指南</a><a href="开发与验收报告.md">开发与验收报告</a><a href="待续清单.md">待续清单</a>
+</footer></main>
+<script>
+const pick=id=>document.getElementById(id)
+const story={
+ day:pick("story").textContent,
+ street:"远景与人物移动速度不同。近处的门、梯子和箱柜对应可交互位置。按住 Alt 查看敌人的观察状态与自己的攻击距离。",
+ plan:"出发前能看到互助请求、武器状态和剩余背包空间。补齐装备只会从空闲装备里选择，药品要单独带。",
+ search:"这次测试用 Shift 加快搜索，噪声会吸引感染者。也可以用 Ctrl 慢搜，或等警报响起再行动。",
+ loot:"背包里有一份水后，可以把它留在互助箱。也可以拆下两份材料，承担更高的街区压力。两条路都可以放弃。",
+ dawn:"外出者实际走回出口并确认后，物资才入库。本次留下了一份水，队伍获得一次接应。下一夜可按 C 引开追兵。"
+}
+const slider=document.querySelector('input')
+const tabs=[...document.querySelectorAll('button')]
+slider.oninput=()=>pick("stage").style.setProperty("--split",slider.value+"%")
+for(const tab of tabs)tab.onclick=()=>{
+ const name=tab.dataset.image
+ const compare=name==="day"||name==="street"
+ for(const item of tabs)item.setAttribute('aria-pressed',String(item===tab))
+ for(const id of ['left','line','old'])pick(id).hidden=!compare
+ slider.hidden=!compare
+ pick("right").src=(compare?"after-":"")+name+".png"
+ pick("right").alt="新版"+tab.textContent
+ if(compare){pick("left").src="before-"+name+".png";pick("left").alt="原版"+tab.textContent}
+ pick("tip").textContent=compare?"拖动分界线对比两个版本，也可用左右方向键":"第一晚 · 实机键鼠测试"
+ pick("story").textContent=story[name]
+}
+</script>
+</html>

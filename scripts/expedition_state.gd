@@ -26,6 +26,13 @@ var carrying_person := false # Derived from validated rescue ownership.
 var environment_active := false # Derived by the campaign, not trusted from disk.
 var decoys: Array[Dictionary] = []
 var lure_cooldown := 0.0
+# The remaining recovery time encodes both movement and cooldown. No free
+# invulnerability, teleport, or fresh dodge when reloading mid-step.
+const STEP_RECOVERY := 1.85
+const STEP_DURATION := 0.22
+var step_recovery := 0.0
+var attack_buffer := 0.0 # transient player input, never replayed by loading
+
 var condition := 0
 var route_open := false
 var route_progress := 0.0
@@ -43,6 +50,7 @@ var _exit_interact_held := false
 var loot_site := -1
 var discovered: Array[int] = []
 var tool_sites: Array[int] = [] # Derived from unclaimed recoverable tool caches.
+var relay_site := -1 # Derived from the expedition night, never a loot grant.
 var special_sites: Array[int] = [] # Derived from campaign parts after loading; never trusted from disk.
 var location_id := "street"
 var active := false
@@ -137,6 +145,8 @@ func begin(id: int, loadout: Dictionary, previous_speed: float) -> void:
 	_reset_route()
 	decoys.clear()
 	lure_cooldown = 0
+	step_recovery = 0
+	attack_buffer = 0
 	active = true
 	loot_site = -1
 	actor_id = id
@@ -221,16 +231,56 @@ func nearby_site() -> int:
 
 
 func reload(actor: Survivor) -> bool:
-	if not active or reload_remaining > 0 or not actor.weapon().has("magazine") or magazine >= 6 or reserve_ammo <= 0 or attack_windup > 0: return false
+	if stepping() or not active or reload_remaining > 0 or not actor.weapon().has("magazine") or magazine >= 6 or reserve_ammo <= 0 or attack_windup > 0: return false
 	reload_remaining = 1.4
 	feedback = "换弹中 · 1.4秒，仍可移动。"
 	return true
 
 
+func stepping() -> bool:
+	return step_recovery > STEP_RECOVERY - STEP_DURATION
+
+func backstep(actor: Survivor) -> bool:
+	if not active or actor.health <= 0 or step_recovery > 0 or attack_windup > 0 or reload_remaining > 0: return false
+	if climb_target != -1 or not interior.action.is_empty() or carrying_person or loot_site >= 0 or actor.fatigue >= 95: return false
+	var destination := _walk_bound(player_x - facing * 96.0)
+	if absf(destination - player_x) < 12: return false
+	attack_buffer = 0
+	step_recovery = STEP_RECOVERY
+	actor.fatigue = minf(100, actor.fatigue + 4)
+	noise_burst = maxf(noise_burst,55)
+	_reset_route()
+	return true
+
+func _walk_bound(destination: float) -> float:
+	if environment_active: destination = interior.stop_x(location_id,player_x,destination,floor_level)
+	return clampf(destination,90 if floor_level == 0 else upper_left(),right_edge(floor_level))
+
+func request_attack(actor: Survivor) -> bool:
+	if not active or actor.health <= 0 or climb_target != -1 or reload_remaining > 0 or loot_site >= 0: return false
+	if attack_cooldown <= 0 and not stepping(): return attack(actor)
+	# Accept one early press just before recovery. Never repeat from a held key.
+	if maxf(attack_cooldown,step_recovery-STEP_RECOVERY+STEP_DURATION) > .16: return false
+	attack_buffer = .18
+	return true
+
+# The warning siren briefly masks sound, never sight. It follows elapsed
+# simulation time so pausing, saving and loading cannot restart the window.
+func siren_phase() -> float:
+	return fposmod(elapsed + 24.0,36.0)
+
+func siren_active() -> bool:
+	return environment_active and active and siren_phase() < 6.0
+
+func audible_noise() -> float:
+	return noise * (.30 if siren_active() else 1.0)
+
 func tick(delta: float, actor: Survivor, raw_controls: Dictionary) -> void:
 	search_active = false
 	if not active: return
-	var controls := interior.controls(self,actor,delta,raw_controls) if environment_active else raw_controls
+	var dodging := stepping()
+	var input := {} if dodging else raw_controls
+	var controls := interior.controls(self,actor,delta,input) if environment_active else input
 	if environment_active: interior.observe(self)
 	if not active:
 		return
@@ -258,7 +308,14 @@ func tick(delta: float, actor: Survivor, raw_controls: Dictionary) -> void:
 	var exit_interact := bool(controls.get("interact",false)) and (not _exit_interact_held or bool(controls.get("force_exit",false)))
 	_exit_interact_held = bool(controls.get("interact",false))
 	moving = absf(axis) > 0.01
-	if climb_target != -1:
+	if dodging:
+		var progress := (STEP_RECOVERY-step_recovery)/STEP_DURATION
+		var next := minf(1.0,progress + delta/STEP_DURATION)
+		var previous := player_x
+		player_x = _walk_bound(player_x - facing*96*(pow(1-progress,2)-pow(1-next,2)))
+		moving = not is_equal_approx(previous,player_x)
+		noise = noise_burst
+	elif climb_target != -1:
 		climb_progress = minf(1, climb_progress + delta / 2.0)
 		player_y = lerpf(FLOOR_Y[floor_level], FLOOR_Y[climb_target], climb_progress)
 		moving = true
@@ -284,7 +341,7 @@ func tick(delta: float, actor: Survivor, raw_controls: Dictionary) -> void:
 			if not weapon.is_empty() and not weapon.has("magazine") and attack_cooldown>float(weapon["cooldown"])*CombatRules.tempo(actor)-.28: pace*=.35
 			var surface := current_surface()
 			var previous_x := player_x
-			player_x = clampf(interior.stop_x(location_id,player_x,player_x + axis * pace * float(surface["pace"]) * actor.effort_factor() * delta,floor_level) if environment_active else player_x + axis * pace * float(surface["pace"]) * actor.effort_factor() * delta, 90 if floor_level == 0 else upper_left(), right_edge(floor_level))
+			player_x = _walk_bound(player_x + axis * pace * float(surface["pace"]) * actor.effort_factor() * delta)
 			moving = absf(player_x-previous_x)>0.00001
 			if moving: actor.fatigue = minf(100, actor.fatigue + delta * (0.10 if sprinting else 0.04))
 			_reset_route()
@@ -296,11 +353,18 @@ func tick(delta: float, actor: Survivor, raw_controls: Dictionary) -> void:
 		if bool(controls.get("interact", false)) and not moving and climb_target == -1:
 			if exit_side() != 0:
 				if exit_interact: request_retreat()
-				return
-			if route_in_range() and nearby_site() == -1:
+				if not active: return
+			elif route_in_range() and nearby_site() == -1:
 				_clear_route(delta,actor)
 			else:
 				_search(delta * (1.2 if PeopleCatalog.scout_training(actor.person.persona) else 1.0) * actor.person.bonus("scout"), actor)
+	step_recovery = maxf(0,step_recovery-delta)
+	if attack_buffer > 0 and (loot_site>=0 or not interior.action.is_empty() or climb_target!=-1): attack_buffer=0
+	if attack_buffer > 0:
+		attack_buffer = maxf(0,attack_buffer-delta)
+		if attack_cooldown <= 0 and not stepping() and loot_site < 0:
+			attack_buffer = 0
+			attack(actor)
 	if attack_windup > 0:
 		attack_windup = maxf(0, attack_windup - delta)
 		if attack_windup == 0:
@@ -333,7 +397,7 @@ func _search(delta: float, actor: Survivor) -> void:
 	if manual_loot and discovered.has(index):
 		loot_site = index
 		return
-	if site["contents"].values().all(func(amount: int): return amount == 0) and not special_sites.has(index):
+	if site["contents"].values().all(func(amount: int): return amount == 0) and not special_sites.has(index) and index != relay_site:
 		feedback = "这个容器已空。同一天反复进出不会刷新物资。"
 		return
 	if search_index != index:
@@ -341,11 +405,16 @@ func _search(delta: float, actor: Survivor) -> void:
 		search_progress = 0
 		search_tool = site["locked"] and (FieldTools.can_use(actor,"lock") if environment_active else bag["tools"]>0)
 		search_duration = 3.0 if search_tool else float(site_definitions()[index]["seconds"]) + (4.0 if site["locked"] else 0.0)
-	noise_burst = maxf(noise_burst, (22 if search_tool else 70) if site["locked"] else 42)
+	var loudness := (22 if search_tool else 70) if site["locked"] else 42
+	if environment_active:
+		if sneaking: loudness = ceili(loudness*.35)
+		elif sprinting: loudness = 100
+	noise_burst = maxf(noise_burst,loudness)
+	noise = maxf(noise,noise_burst)
 	search_active = delta > 0
 	if search_tool and environment_active and not FieldTools.can_use(actor,"lock"):
 		_reset_search();return
-	search_progress += delta * (0.8 if sneaking else 1.0)
+	search_progress += delta * (0.8 if sneaking else 1.85 if environment_active and sprinting else 1.0)
 	feedback = "搜索 %s · %d%%（移动或松开 E 会暂停）" % [site_definitions()[index]["name"], int(search_progress / search_duration * 100)]
 	if search_progress + 0.000001 < search_duration:
 		return
@@ -383,7 +452,7 @@ func _search(delta: float, actor: Survivor) -> void:
 
 
 func attack(actor: Survivor) -> bool:
-	if not active or actor.health <= 0 or attack_cooldown > 0 or climb_target != -1 or reload_remaining > 0:
+	if stepping() or not active or actor.health <= 0 or attack_cooldown > 0 or climb_target != -1 or reload_remaining > 0:
 		return false
 	var weapon := actor.weapon()
 	if weapon.has("magazine"):
@@ -420,6 +489,15 @@ func _resolve_attack(actor: Survivor) -> void:
 	var weapon := actor.weapon()
 	if not weapon.is_empty() and not weapon.has("magazine"): noise_burst = maxf(noise_burst,65)
 	var closest := float(weapon.get("reach", 75.0))
+	for index in range(enemies.size()):
+		var enemy: Dictionary = enemies[index]
+		var distance := absf(float(enemy["x"]) - player_x)
+		if enemy["hp"] > 0 and absf(enemy_y(enemy) - player_y) < 30 and climb_target == -1 and distance < closest and (float(enemy["x"]) - player_x) * facing >= -10:
+			target = enemy
+			target_index = index
+			closest = distance
+	# Stop the test at the nearest target. A door behind the enemy is
+	# outside the actual strike even when it lies inside weapon reach.
 	if environment_active:
 		var wall := interior.barrier(location_id,player_x,player_x+facing*closest,floor_level)
 		if wall>=0 and (not weapon.has("magazine") or not interior.clear_sight(location_id,player_x,player_x+facing*closest,floor_level)):
@@ -431,13 +509,6 @@ func _resolve_attack(actor: Survivor) -> void:
 			noise_burst=100 if weapon.has("magazine") else 80
 			combat_resolved.emit("blocked_shot" if weapon.has("magazine") else "blocked",Vector2(InteriorState.layout(location_id)[wall]["x"],player_y-45),damage)
 			return
-	for index in range(enemies.size()):
-		var enemy: Dictionary = enemies[index]
-		var distance := absf(float(enemy["x"]) - player_x)
-		if enemy["hp"] > 0 and absf(enemy_y(enemy) - player_y) < 30 and climb_target == -1 and distance < closest and (float(enemy["x"]) - player_x) * facing >= -10:
-			target = enemy
-			target_index = index
-			closest = distance
 	if target.is_empty():
 		if weapon.has("magazine"):
 			actor.weapon_item["durability"] = maxi(0,int(actor.weapon_item["durability"])-1)
@@ -586,6 +657,8 @@ func _finish(survived: bool) -> void:
 	actor_id = -1
 	decoys.clear()
 	lure_cooldown = 0
+	step_recovery = 0
+	attack_buffer = 0
 	_clear_bag()
 	_reset_search()
 	_reset_route()
@@ -618,6 +691,31 @@ func _enemy_route(enemy: Dictionary, destination: float, level: int, speed: floa
 	if int(enemy["floor"]) != level and absf(float(enemy["x"])-access) < 0.01:
 		enemy["climb_target"] = level
 		enemy["climb_progress"] = 0.0
+
+
+# AI and observation mode share the same terrain, weather and role tests.
+func sight_range(enemy: Dictionary) -> float:
+	var vision := 52.0 if in_cover() else 115.0 if sneaking else 290.0
+	return maxf(55,vision*float(weather()["vision"])) * (EnemyMind.vision(self,enemy) if environment_active and interior.enabled else 1.0)
+
+
+func sees_player(enemy: Dictionary) -> bool:
+	if enemy["hp"]<=0 or enemy["floor"] != floor_level or climb_target!=-1 or enemy["climb_target"]!=-1: return false
+	var dx := player_x-float(enemy["x"])
+	if absf(dx)>=sight_range(enemy) or (dx*float(enemy["direction"])<0 and absf(dx)>=55):return false
+	if environment_active and not interior.clear_sight(location_id,enemy["x"],player_x,floor_level):return false
+	var eye := Vector2(enemy["x"],enemy_y(enemy)-60*float(EnemyCatalog.stats(enemy["kind"])["scale"]))
+	return CombatGeometry.obstruction(area()["covers"],eye,Vector2(player_x,player_y-(40 if sneaking else 65)),floor_level).is_empty()
+
+
+func hears_player(enemy: Dictionary) -> bool:
+	if enemy["hp"]<=0 or audible_noise()<15:return false
+	var same: bool = enemy["floor"]==floor_level and climb_target==-1 and enemy["climb_target"]==-1
+	var access := route_ladder(float(enemy["x"]),player_x)
+	var distance := absf(enemy["x"]-player_x) if same else absf(enemy["x"]-access)+absf(player_x-access)+absf(enemy_y(enemy)-player_y)*.45
+	var muffle := .35 if environment_active and same and interior.barrier(location_id,enemy["x"],player_x,floor_level)>=0 else 1.0
+	var factor := EnemyMind.hearing(self,enemy) if environment_active and interior.enabled else 1.0
+	return distance < muffle*audible_noise()*4*float(weather()["hearing"])*factor*(1.0 if same else .75)
 
 
 func _tick_enemy(enemy: Dictionary, actor: Survivor, delta: float) -> void:
@@ -670,17 +768,8 @@ func _tick_enemy(enemy: Dictionary, actor: Survivor, delta: float) -> void:
 			enemy["mode"] = "chase"
 			enemy["cooldown"] = 1.8
 		return
-	var facing_player: bool = (player_x-float(enemy["x"]))*float(enemy["direction"]) >= 0
-	var vision := 115.0 if sneaking else 290.0
-	if in_cover(): vision = 52.0
-	vision = maxf(55,vision*float(weather()["vision"]))
-	var sight_clear := same_floor and (not environment_active or interior.clear_sight(location_id,float(enemy["x"]),player_x,floor_level)) and CombatGeometry.obstruction(area()["covers"],Vector2(enemy["x"],enemy_y(enemy)-60*float(EnemyCatalog.stats(kind)["scale"])),Vector2(player_x,player_y-(40 if sneaking else 65)),floor_level).is_empty()
-	vision *= EnemyMind.vision(self,enemy) if environment_active and interior.enabled else 1.0
-	var sees := sight_clear and distance < vision and (facing_player or distance < 55)
-	var sound_access := route_ladder(float(enemy["x"]),player_x)
-	var hearing_distance := distance if same_floor else absf(float(enemy["x"])-sound_access)+absf(player_x-sound_access)+absf(enemy_y(enemy)-player_y)*0.45
-	var room_muffle := 0.35 if environment_active and same_floor and interior.barrier(location_id,float(enemy["x"]),player_x,floor_level)>=0 else 1.0
-	var hears: bool = noise >= 15 and hearing_distance < room_muffle*noise*4*float(weather()["hearing"])*(EnemyMind.hearing(self,enemy) if environment_active and interior.enabled else 1.0)*(1 if same_floor else 0.75)
+	var sees := sees_player(enemy)
+	var hears := hears_player(enemy)
 	if environment_active and interior.enabled: EnemyMind.observe(self,enemy,sees,hears,delta)
 	var distraction: Dictionary = {}
 	if sees or hears:
@@ -733,7 +822,7 @@ func _tick_enemy(enemy: Dictionary, actor: Survivor, delta: float) -> void:
 
 
 func snapshot() -> Dictionary:
-	return {
+	var result := {
 		"interior":interior.snapshot(),"minds":minds.duplicate(true),
 		"decoys":decoys.duplicate(true),"lure_cooldown":lure_cooldown,
 		"condition":condition,"route_open":route_open,"route_progress":route_progress,"route_tool":route_tool,
@@ -747,9 +836,14 @@ func snapshot() -> Dictionary:
 		"search_progress": search_progress, "search_duration": search_duration, "search_tool": search_tool,
 		"feedback": feedback, "bag": bag.duplicate(), "sites": sites.duplicate(true), "enemies": enemies.duplicate(true),
 	}
+	# Keep ordinary saves byte-compatible with the previous field schema.
+	if step_recovery > 0: result["step_recovery"] = step_recovery
+	return result
 
 
 func restore_validated(data: Dictionary) -> void:
+	step_recovery = float(data.get("step_recovery",0))
+	attack_buffer = 0
 	migration_extra=int(data.get("migration_extra",0))
 	search_active = false
 	_exit_interact_held = false
@@ -807,6 +901,10 @@ static func validate_snapshot(data: Variant, actors: Array, id: String = "street
 	var width: float = definition["width"]
 	var fields := ["interior", "minds", "decoys", "lure_cooldown", "condition", "route_open", "route_progress", "route_tool", "stacked", "extra_slots", "reserve_ammo", "magazine", "reload_remaining", "discovered", "capacity", "manual_loot", "loot_site", "active", "actor_id", "attempts", "last_refresh_day", "population_day", "return_speed", "player_x", "player_y", "floor", "facing", "sneaking", "sprinting", "moving", "noise", "noise_burst", "elapsed", "invulnerable", "attack_cooldown", "attack_windup", "medicine_cooldown", "climb_target", "climb_progress", "search_index", "search_progress", "search_duration", "search_tool", "feedback", "bag", "sites", "enemies"]
 	if data is Dictionary and data.has("migration_extra"):fields.append("migration_extra")
+	if data is Dictionary and data.has("step_recovery"):
+		fields.append("step_recovery")
+		if not _n(data["step_recovery"],0,STEP_RECOVERY) or data.get("active") != true: return "后撤时间无效"
+		if data["step_recovery"] > STEP_RECOVERY - STEP_DURATION and data.get("climb_target") != -1: return "后撤位置无效"
 	if not _keys(data, fields): return "探索字段不完整"
 	var room_error := InteriorState.validate(data["interior"],id,data)
 	if not room_error.is_empty(): return room_error

@@ -63,7 +63,7 @@ func _process(delta: float) -> void:
 	if not game.paused:
 		visual_time += delta * game.speed
 		death_age=minf(1,death_age+delta*game.speed);hurt_age=maxf(0,hurt_age-delta*game.speed)
-	var step:=motion.sample(position,0.0 if game.paused else delta*game.speed,facing)
+	var step:=motion.sample(position,0.0 if game.paused else delta*game.speed,facing,106.0 if move_multiplier>1.1 else 84.0)
 	if not game.paused and health>0 and is_instance_valid(game.game_audio):
 		var context:=CharacterMotion.shelter_context(self,game)
 		if step['step'] and context['mode'] in ['walk','run']:game.game_audio.foley_cue('foot_wood',.4 if not selected else .65)

@@ -103,10 +103,10 @@ func _run() -> void:
 	check(game.cycle.phase == "dawn" and game.districts.regions["street"]["built"],"outpost persists through a real exit and dawn settlement")
 	await click_button(game.interface.overlay,"进入白天")
 	game.end_day()
-	var option: OptionButton = game.interface.role_options[0]
+	var option = game.interface.role_options[0]
 	await click_at(option.get_global_rect().get_center())
 	for n in range(6):
-		if option.get_popup().get_focused_item() == 5: break
+		if option.get_focused_item() == 5: break
 		await keypress(KEY_DOWN)
 	await keypress(KEY_ENTER)
 	check(game.cycle.roles[0] == "outpost","actual night-role dropdown selects the newly available outpost worker")

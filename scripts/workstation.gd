@@ -72,8 +72,15 @@ func cooking_state() -> Dictionary:
 func _draw_interaction() -> void:
 	var quiet: bool = get_parent().get_parent().has_method("_compact_card")
 	var job := _external_job()
-	if quiet and not hovered and occupant_id < 0 and job.is_empty(): return
-	var point := Vector2(34,-112) if facility_id=="stove" else Vector2(0,-118)
+	if quiet and not hovered and occupant_id < 0 and job.is_empty():
+		var g := get_parent().get_parent()
+		if g.cycle.phase != "day" or not g.placement.is_empty(): return
+		var pin := Vector2(32,-119) if facility_id in ["bed","table","workbench","stove"] else Vector2(0,-119)
+		draw_circle(pin,11,Color("0b1619e0"))
+		draw_arc(pin,11,0,TAU,30,Color("d8bd8b"),.9,true)
+		HudIcons.draw(self,facility_id,pin,12,Color("f9e8c4"))
+		return
+	var point := Vector2(32,-119) if quiet and facility_id in ["bed","table","workbench","stove"] else Vector2(0,-119)
 	var game := get_parent().get_parent()
 	var actor: Survivor = game.survivors[game.selected_id]
 	var ready := interaction_ready(actor)
@@ -83,8 +90,9 @@ func _draw_interaction() -> void:
 	var glyph: String = {"bed": "休", "table": "食", "stove": "炊", "workbench": "工", "water": "水", "exit": "出"}[facility_id]
 	if quiet: HudIcons.draw(self,facility_id,point,15,color)
 	else: draw_string(FONT, point + Vector2(-7, 5), glyph, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, color)
-	if hovered and not quiet:
+	if hovered:
 		var prompt: String = {"bed": "床位 · 休息", "table": "餐桌 · 进食 / 本人用药", "stove": "灶台 · 做饭", "workbench": "工作台 · 修整 / 制作", "water": "饮水 · 选中者喝水 / 消耗水1", "exit": "门口 · 准备外出 V"}[facility_id]
+		if quiet: prompt = {"exit":"夜间分工","water":"饮水 · 水1","stove":"厨房","bed":"休息","table":"吃饭 · 熟食1","workbench":"工作台"}[facility_id]
 		var width := FONT.get_string_size(prompt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
 		draw_rect(Rect2(point + Vector2(-width / 2 - 10, -46), Vector2(width + 20, 24)), Color("182622"))
 		draw_string(FONT, point + Vector2(-width / 2, -29), prompt, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, color)

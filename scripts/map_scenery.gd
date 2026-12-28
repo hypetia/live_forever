@@ -27,7 +27,19 @@ func draw(c: CanvasItem,state: ExpeditionState,scroll: float,time: float,art: Sc
  var id := state.location_id
  var accent := Color(str(state.area()["accent"]))
  var width := float(state.area()["width"])
- RealismAssets.backdrop(canvas,Rect2(0,210,1095,430),id,camera,true)
+ # The distant skyline scrolls at a fraction of the street speed.
+ var skyline := Rect2(0,108,1095,337)
+ var sample_x := 220.0*clampf(camera/maxf(1,width-1060),0,1)
+ var tint := Color("d3e1eb") if id in ["street","market","residential"] else Color("9ebbc3")
+ canvas.draw_texture_rect_region(RealismAssets.QUAY,skyline,Rect2(sample_x,1,1552,440),tint)
+ for i in range(3):
+  var x := fposmod(144+i*387-camera*.21,1140.0)-25
+  var y := 238+i%2*22
+  if sin(time*2.7+i)>.3:
+   circle(Vector2(x+camera,y),1.5,Color("ff8154"))
+   circle(Vector2(x+camera,y),7,Color(1,.25,.08,.09))
+ if state.siren_active():
+  canvas.draw_rect(skyline,Color(1,.33,.1,.065*(.5+.5*sin(state.elapsed*5))))
  if id in ["waterworks","evac","street"]:
   rect(0,639,width,52,Color("203f4b"))
   for i in range(40):
@@ -55,22 +67,23 @@ func draw(c: CanvasItem,state: ExpeditionState,scroll: float,time: float,art: Sc
    line(Vector2(x,258),Vector2(x+57,398),Color("4e5a65"),5)
    for j in range(5): line(Vector2(x-j*10,268+j*26),Vector2(x+j*10,268+j*26),Color("7e8994"),2)
    circle(Vector2(x,255),3,Color("df735a") if sin(time*1.4)>0 else Color("66473f"))
- RealismAssets.wall(canvas,Rect2(-camera,429,width,191),id,.48)
+ _panorama(id,width)
  # A continuous catwalk outside the rooms makes every visible floor traversable.
  rect(state.upper_left(),390,width-state.upper_left()-120,22,Color("333d3d"))
  for x in range(int(state.upper_left()),int(width-120),120):
   line(Vector2(x,414),Vector2(x,616),Color("303c3b"),7)
   line(Vector2(x,415),Vector2(x+80,463),Color("424d46"),3)
  for room: Array in LocationEnvironment.profile(id)["rooms"]:
-  room_draw(art,room,accent)
+  if int(room[2])==1: room_draw(art,room,accent)
  # Every map has recognisable objects at the entrance as well as at the far end.
  match id:
   "street":
    for x in [510.0,1110.0,1770.0]: car(x,620,Color("687367"))
-   for x in [240.0,780.0,1350.0]: awning(x,440,140,accent)
+   for x in [416.0,520.0,1256.0,1360.0]:
+    for radius in range(60,4,-6):circle(Vector2(x,504),radius,Color(1,.45,.13,.009))
    lamp(1160,620,accent)
   "clinic":
-   car(550,620,Color("afb7a9")); cross(550,574,Color("af7564"))
+   bed(530,620,Color("a4b8b1"))
    cross(1110,334,Color("c3d6cc"))
    for x in [1660.0,2200.0]: bed(x,400,Color("89a29a"))
    for x in [1190.0,1800.0]: curtain(x,294,Color("6b8d86"))
@@ -120,8 +133,42 @@ func draw(c: CanvasItem,state: ExpeditionState,scroll: float,time: float,art: Sc
   line(Vector2(x,y),Vector2(x+12+i%5*3,y+3),Color("303c36"),3)
  for x in state.ladders(): ladder(x,accent)
  if not state.route_open: ladder(state.route_x(),Color("58605a"))
- rect(0,620,width,5,Color("879184"))
+ rect(0,620,width,3,Color("6f7973"))
+ if id in ["street","waterworks","evac"]:
+  for n in range(24):
+   var h := n*2.3
+   var offset := sin(time*1.9+n*1.7)*4.0
+   var u := 1+fposmod(camera+offset+1774,680)
+   canvas.draw_texture_rect_region(RealismAssets.QUAY,Rect2(0,641+h,1095,2.5),Rect2(u,875-h*2.8,1080,4),Color(.4,.57,.65,.51-h*.006))
+ for radius in range(64,0,-8):
+  circle(Vector2(state.player_x,state.player_y-48),radius,Color(.78,.81,.68,.013))
  rect(state.upper_left(),400,width-state.upper_left()-120,5,Color("96a291"))
+
+# Each location has a panoramic lower level, alternated with shorter
+# recesses using the interior atlas. Upper rooms follow the ladder map.
+const STRIPS := {
+ "street":[445,428], "clinic":[2,305], "works":[318,302],
+ "residential":[632,298], "market":[945,283], "waterworks":[2,303],
+ "depot":[316,300], "broadcast":[630,301], "evac":[941,295]
+}
+
+func _panorama(id: String,width: float) -> void:
+ var texture:=RealismAssets.QUAY if id=="street" else RealismAssets.ROOMS if id in ["clinic","works","market","residential"] else RealismAssets.HARBOR
+ var src:=Rect2(1,STRIPS[id][0],texture.get_width()-2,STRIPS[id][1])
+ var end:=0.0
+ var i:=0
+ while end<width:
+  var length:=840.0 if i%2==0 else 410.0
+  var x:=end-camera
+  if x+length>0 and x<1100:
+   if i%2==1:RealismAssets.wall(canvas,Rect2(x,424,length+1,198),id,.79)
+   else:
+    var color:=Color("c2d4e4") if id=="street" else Color("b6c1c9") if id=="depot" else Color("d7dce5")
+    canvas.draw_texture_rect_region(texture,Rect2(x,424,length+1,200),src,color)
+   rect(end,422,length,6,Color("151b20"))
+   rect(end,422,8,198,Color("1c2122"))
+  end+=length
+  i+=1
 
 func room_draw(art: SceneArt,data: Array,accent: Color) -> void:
  var x := float(data[0]);var end := float(data[1]);var floor_y: float = ExpeditionState.FLOOR_Y[int(data[2])]

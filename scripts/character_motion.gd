@@ -2,6 +2,12 @@ class_name CharacterMotion
 extends RefCounted
 ## Procedural joint animation. Samples simulation state; never awards items,
 ## changes position, or decides a hit. All joints are local to physical feet.
+static func _foot(phase: float,span: float,lift: float,facing: float) -> Vector2:
+ var cycle:=fposmod(phase,TAU)/PI
+ var swing:=maxf(0,cycle-1.0)
+ var along:=.25-.5*cycle if cycle<=1.0 else -.25+.5*smoothstep(0,1,swing)
+ return Vector2(facing*span*along,-3.0-lift*sin(swing*PI))
+
 static func pose(mode: String,time: float,progress: float,facing: float,weapon: String='',motion: Dictionary={}) -> Dictionary:
  var p:=clampf(progress,0,1);var wave:=sin(time*8)
  var hip:=Vector2(0,-24);var shoulder:=Vector2(0,-52);var head:=Vector2(0,-66)
@@ -12,15 +18,29 @@ static func pose(mode: String,time: float,progress: float,facing: float,weapon: 
   'walk','run','sneak':
    var speed:=13.0 if mode=='run' else 6.0 if mode=='sneak' else 9.0
    var phase:=float(motion.get('phase',time*speed));var amount:=float(motion.get('weight',1.0))
-   var stride:=sin(phase)*amount;var reach:=13.0 if mode=='run' else 6.0 if mode=='sneak' else 9.0
-   left.x-=stride*reach;right.x+=stride*reach
-   left.y-=maxf(0,cos(phase))* (10 if mode=='run' else 5)*amount
-   right.y-=maxf(0,-cos(phase))* (10 if mode=='run' else 5)*amount
-   root.y=-absf(stride)*(3 if mode=='run' else 1.4)
-   shoulder.x=facing*(6 if mode=='run' else 1)*amount;head.x=shoulder.x
+   # A support foot travels backwards at ground speed, then swings through
+   # with the toes lifted. Opposite phases permit actual passing strides.
+   var span:=106.0 if mode=='run' else 62.0 if mode=='sneak' else 84.0
+   var lift:=14.0 if mode=='run' else 4.0 if mode=='sneak' else 8.0
+   left=left.lerp(_foot(phase+PI,span,lift,facing),amount)
+   right=right.lerp(_foot(phase,span,lift,facing),amount)
+   var drive:=cos(phase)*amount
+   var bounce:=absf(sin(phase))*amount
+   hip.y-=bounce*(2 if mode=='run' else .9)
+   shoulder.y-=bounce*1.7;head.y-=bounce*1.45
+   shoulder.x=facing*(6 if mode=='run' else 2)*amount;head.x=shoulder.x
    if mode=='sneak':hip.y+=5;shoulder+=Vector2(facing*6,17);head+=Vector2(facing*7,19)
-   front=Vector2((19-stride*8)*facing,shoulder.y+21);back=Vector2((-15+stride*8)*facing,shoulder.y+23)
-   knee_l=(hip+left)*.5+Vector2(-3,0);knee_r=(hip+right)*.5+Vector2(3,0)
+   var swing:=18 if mode=='run' else 8 if mode=='sneak' else 14
+   var reach:=13 if mode=='run' else 5
+   front=front.lerp(Vector2((reach-drive*swing)*facing,shoulder.y+19+drive*6),amount)
+   back=back.lerp(Vector2((reach+drive*swing)*facing,shoulder.y+19-drive*6),amount)
+   knee_l=(hip+left)*.5+Vector2(5*facing,0);knee_r=(hip+right)*.5+Vector2(5*facing,0)
+  'backstep':
+   var impulse:=sin(p*PI)
+   hip.y+=5*impulse;shoulder+=Vector2(7*facing,9)*impulse;head+=Vector2(9*facing,10)*impulse
+   left+=Vector2(-14*facing,-7)*impulse;right+=Vector2(9*facing,-3)*impulse
+   front=Vector2(20*facing,-42);back=Vector2(7*facing,-38)
+   knee_l=(hip+left)*.5+Vector2(4*facing,0);knee_r=(hip+right)*.5+Vector2(7*facing,0)
   'climb':
    var phase:=sin(time*8)
    hip+=Vector2(0,3);shoulder.x=3*facing;head.x=3*facing
@@ -112,8 +132,9 @@ static func pose(mode: String,time: float,progress: float,facing: float,weapon: 
  if not motion.is_empty() and mode in ['idle','cold','walk','run','sneak']:
   var settle:=float(motion.get('weight',0))
   if mode in ['idle','cold'] and settle>0:
-   var last_stride:=sin(float(motion.get('phase',0)))*9*settle
-   left.x-=last_stride;right.x+=last_stride
+   var phase:=float(motion.get('phase',0))
+   left=left.lerp(_foot(phase+PI,84,8,facing),settle)
+   right=right.lerp(_foot(phase,84,8,facing),settle)
    knee_l=(hip+left)*.5;knee_r=(hip+right)*.5
   var lean:=clampf(float(motion.get('velocity',0))/150,-1.5,1.5)*2
   shoulder.x+=lean;head.x+=lean
@@ -143,6 +164,7 @@ static func field_context(state: ExpeditionState,actor: Survivor,hurt: float=0) 
  var w:=actor.weapon();var cooldown:=float(w.get('cooldown',1.1));var windup:=float(w.get('windup',.2))
  if state.attack_windup>0:mode='windup';p=1-state.attack_windup/windup
  elif cooldown-state.attack_cooldown>=windup and cooldown-state.attack_cooldown<windup+.3:mode='attack';p=(cooldown-state.attack_cooldown-windup)/.3
+ if state.stepping():mode='backstep';p=(ExpeditionState.STEP_RECOVERY-state.step_recovery)/ExpeditionState.STEP_DURATION
  if hurt>0:mode='hurt';p=1-hurt/.4
  var context:={'mode':mode,'progress':clampf(p,0,1),'facing':state.facing,'tool':(not state.interior.action.is_empty() and state.interior.action.get('quiet',false)) or state.search_tool}
  if mode=='search' and state.search_index>=0:
@@ -211,7 +233,10 @@ static func draw(c: CanvasItem,at: Vector2,actor: Survivor,data: Dictionary,arme
   var breath:=sin(float(data['time'])*(1.4 if identity=='pooh' else 1.8)+actor.survivor_id*1.7)
   data['shoulder']+=Vector2(0,breath*.65)
   data['head']+=Vector2(0,breath*.8)
-  if identity in ['chen','rick','alice']:data['front']+=Vector2(0,-3)
+  if not armed:
+   data['front']=Vector2(-7*data['facing'], -27+breath*.5)
+   data['back']=Vector2(14*data['facing'], -28+breath*.5)
+  elif identity in ['chen','rick','alice']:data['front']+=Vector2(0,-3)
   elif identity in ['lin','tesla']:data['head']+=Vector2(data['facing']*2,1)
   elif identity=='pooh':data['back']=Vector2(-8*data['facing'],-33)
 

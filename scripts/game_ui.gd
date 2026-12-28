@@ -1,13 +1,13 @@
 class_name GameUi
 extends RefCounted
 ## One readable palette and typography scale for interactive panels.
-const PANEL := Color("181b18")
-const SURFACE := Color("262a24")
-const BORDER := Color("53564b")
+const PANEL := Color("111a1d")
+const SURFACE := Color("202c30")
+const BORDER := Color("495857")
 const TEXT := Color("e8e3d6")
 const SECONDARY := Color("bcb9ab")
 const MUTED := Color("929487")
-const ACCENT := Color("d6b16c")
+const ACCENT := Color("e4b674")
 const SUCCESS := Color("a5b58b")
 const WARNING := Color("d8ad64")
 const DANGER := Color("dc9480")
@@ -30,7 +30,7 @@ static func box(background: Color = PANEL, border: Color = BORDER, radius: int =
 static func button(node: Button) -> void:
 	node.add_theme_font_override("font",FONT)
 	node.add_theme_font_size_override("font_size",18)
-	for entry in [["normal",SURFACE,BORDER],["hover",Color("35392f"),ACCENT],["pressed",Color("151810"),ACCENT],["disabled",Color("20231e"),Color("41463b")]]:
+	for entry in [["normal",SURFACE,BORDER],["hover",Color("324246"),ACCENT],["pressed",Color("151810"),ACCENT],["disabled",Color("20231e"),Color("41463b")]]:
 		node.add_theme_stylebox_override(entry[0],box(entry[1],entry[2]))
 	for state in ["font_color","font_hover_color","font_pressed_color","font_focus_color"]: node.add_theme_color_override(state,TEXT)
 	node.add_theme_color_override("font_disabled_color",MUTED)
@@ -50,7 +50,7 @@ static func theme() -> Theme:
 		result.set_color("font_unselected_color",type,SECONDARY)
 	for type in ["Panel","PanelContainer","AcceptDialog","Window","TabContainer","PopupMenu"]: result.set_stylebox("panel",type,box())
 	for type in ["Button","OptionButton","CheckBox"]:
-		for entry in [["normal",SURFACE,BORDER],["hover",Color("35392f"),ACCENT],["pressed",Color("151810"),ACCENT],["disabled",Color("20231e"),Color("41463b")]]: result.set_stylebox(entry[0],type,box(entry[1],entry[2]))
+		for entry in [["normal",SURFACE,BORDER],["hover",Color("324246"),ACCENT],["pressed",Color("151810"),ACCENT],["disabled",Color("20231e"),Color("41463b")]]: result.set_stylebox(entry[0],type,box(entry[1],entry[2]))
 	result.set_stylebox("tab_selected","TabBar",box(SURFACE,ACCENT))
 	result.set_stylebox("tab_unselected","TabBar",box(PANEL,BORDER))
 	result.set_stylebox("normal","LineEdit",box(SURFACE,BORDER))
@@ -80,7 +80,7 @@ static func primary(node: Button) -> void:
 	node.add_theme_font_override("font",heading_font())
 
 static func tab(node: Button, active: bool) -> void:
-	var normal:=box(Color("30342b") if active else Color.TRANSPARENT,ACCENT if active else BORDER,0)
+	var normal:=box(Color("273936") if active else Color.TRANSPARENT,ACCENT if active else BORDER,0)
 	normal.border_width_top=0;normal.border_width_left=3 if active else 0;normal.border_width_right=0;normal.border_width_bottom=0
 	node.add_theme_stylebox_override("normal",normal)
 	node.add_theme_color_override("font_color",TEXT if active else SECONDARY)

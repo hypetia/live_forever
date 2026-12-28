@@ -17,7 +17,7 @@ func _run() -> void:
   var start:=Time.get_ticks_usec();g.queue_redraw();await process_frame
   if i>=15:frame_times.append((Time.get_ticks_usec()-start)/1000.0)
  frame_times.sort();print('REALISM FRAME MS median=',frame_times[15],' p95=',frame_times[28],' meshes=',ActorVisual.meshes.size())
- check(ActorVisual.meshes.size()<=ActorVisual.MAX_MESHES,'mesh cache stays bounded during live frames')
+ check(ActorVisual.meshes.size()>0 and ActorVisual.meshes.size()<=ActorVisual.MAX_MESHES and ActorVisual.meshes.values().all(func(entry):return entry["mesh"].get_surface_count()>0),'mesh cache stays bounded during live frames')
  g.free();await process_frame
  var gallery:Node2D=load('res://tests/art_gallery.gd').new();root.add_child(gallery);await process_frame;await picture(output+'/cast.png')
  for mode in ['walk','attack','search','cook','sleep']:

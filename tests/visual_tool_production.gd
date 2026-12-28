@@ -32,10 +32,10 @@ func _run() -> void:
 	await click_at(g.interface.production_actions["craft"].get_global_rect().get_center());sim(g,65)
 	check(g.production.orders.is_empty() and g.inventory.amount("tools")==initial["tools"]+3 and g.inventory.amount("materials")==initial["materials"]-6,"resume completes exactly three paid jobs")
 	await keypress(KEY_K);await click_button(g.interface.workshop_panel,"工作台")
-	var mode:OptionButton=g.interface.production_modes["craft"]
+	var mode=g.interface.production_modes["craft"]
 	await click_at(mode.get_global_rect().get_center())
 	for i in range(3):
-		if mode.get_popup().get_focused_item()==1:break
+		if mode.get_focused_item()==1:break
 		await keypress(KEY_DOWN)
 	await keypress(KEY_ENTER)
 	check(mode.selected==1,"actual mode dropdown selects stock replenishment")
