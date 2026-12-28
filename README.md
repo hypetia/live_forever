@@ -1,17 +1,13 @@
-# v1.22.0 游戏与源码下载
+# 封锁区：余生 1.23.0「守夜」 · 桌面试玩版
 
-发行文件位于[GitHub下载分支](https://github.com/hypetia/live_forever/tree/downloads-v1.22.0)，主分支此目录提供索引。
+[下载 Windows 和 Linux 合集（约 101 MiB）](https://github.com/hypetia/live_forever/archive/refs/heads/downloads-v1.23.0.zip)
 
-| 用途 | 直接下载 | 打开方法 |
-| --- | --- | --- |
-| Windows游戏 | [live_forever_v1.22.0_windows_x64.zip](https://github.com/hypetia/live_forever/raw/refs/heads/downloads-v1.22.0/live_forever_v1.22.0_windows_x64.zip) | 解压，双击LiveForever.exe |
-| Linux游戏 | [live_forever_v1.22.0_linux_x64.zip](https://github.com/hypetia/live_forever/raw/refs/heads/downloads-v1.22.0/live_forever_v1.22.0_linux_x64.zip) | 解压，运行LiveForever.x86_64 |
-| Windows一键验收（v1.22.0） | [live_forever_v1.22.0_windows_acceptance.zip](https://github.com/hypetia/live_forever/raw/refs/heads/downloads-v1.22.0/live_forever_v1.22.0_windows_acceptance.zip) | 主动运行windows_acceptance.cmd |
-| v1.22.0完整源码 | [live_forever_v1.22.0_source.zip](https://github.com/hypetia/live_forever/raw/refs/heads/downloads-v1.22.0/live_forever_v1.22.0_source.zip) | Godot4.6.3导入project.godot，F5 |
+先完整解压下载的合集，进入含有 `Windows.cmd` 和 `Linux.sh` 的目录。保留所有分卷的原名和位置。脚本仅在本地合并文件并检查 SHA-256，无需管理员权限。
 
-[SHA-256](https://github.com/hypetia/live_forever/raw/refs/heads/downloads-v1.22.0/SHA256SUMS.txt) · [玩法](https://github.com/hypetia/live_forever/blob/main/docs/PLAYING.md) · [十二人角色池与验证](https://github.com/hypetia/live_forever/blob/main/docs/SELECTED_ROSTER_V27.md)
+- **Windows x64**　双击 `Windows.cmd`，看到 Verified 后，右键新生成的 `live_forever_v1.23.0_windows_x64.zip`，选择「全部解压」，打开解压后的 `LiveForever.exe`。
+- **Linux x64**　在该目录运行 `sh Linux.sh`，校验成功后运行 `unzip live_forever_v1.23.0_linux_x64.zip -d game` 和 `./game/LiveForever.x86_64`。
+- 也可手动合并对应系统的分卷。按编号从 00 开始依次二进制拼接，校验值见 `SHA256SUMS.txt`。Windows 共 11 卷，Linux 共 9 卷。
 
-这些ZIP上传到下载分支，未建立GitHub Release。Windows已导出，实际设备验收仍待进行；不要把Linux检查当作Windows通过。
+[对应源码](https://github.com/hypetia/live_forever/tree/f0ed89f3c314c8afd5ee1e2a904073abf4949728) · [游玩指南](https://github.com/hypetia/live_forever/blob/main/docs/night-shift/游玩指南.md)
 
-
-源码提交：`10793f71a3b15094a72ab985c779af824d7b79e6`。运行包、源码与校验见本分支文件。
+Linux 版已运行测试。Windows 包已做结构及文件校验，尚未在 Windows 实机运行。两份游戏包均含引擎和字体许可。
